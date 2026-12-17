@@ -1,5 +1,5 @@
 const {loaderOf,mkDB,node,sleep}=require('./sync_harness');
-const L=loaderOf(process.argv[2]||'/home/claude/proj/VB-civil-sollution-exe-main/index.html');
+const L=loaderOf(process.argv[2]||'/home/claude/work/kavi-final-software-date-24-11-2026-main/index.html');
 let pass=0,fail=0; const ok=(c,m)=>{ c?pass++:fail++; console.log(c?'  ✓':'  ✗ FAIL:',m); };
 const port=()=>20000+Math.floor(Math.random()*20000);
 (async()=>{

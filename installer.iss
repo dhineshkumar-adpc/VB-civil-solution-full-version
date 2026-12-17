@@ -1,6 +1,6 @@
 ; VB Civil Solution - Inno Setup installer
 ; Build:  iscc /DAppVersion=1.0.0 installer.iss   (after "npm run dist" creates dist\win-unpacked)
-; Silent: VB-Civil-Solution-Setup-1.0.0.exe /VERYSILENT /DATADIR="D:\VBData"   (DATADIR optional)
+; Silent: VB-Civil-Solution-Setup-1.0.0.exe /VERYSILENT /DATADIR="D:\VBCivilData"   (DATADIR optional)
 
 #define MyAppName "VB Civil Solution"
 #define MyAppExe  "VB Civil Solution.exe"
@@ -10,7 +10,7 @@
 #endif
 
 [Setup]
-AppId={{33F43059-D07A-484F-B4F5-3224D3DA6D42}
+AppId={{7B2E4C1A-5D3F-4E8B-9A61-2C7F0D84E5B3}
 AppName={#MyAppName}
 AppVersion={#AppVersion}
 AppVerName={#MyAppName} {#AppVersion}
@@ -31,6 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=icon.ico
 OutputDir=installer_out
 OutputBaseFilename=VB-Civil-Solution-Setup-{#AppVersion}
 UninstallDisplayName={#MyAppName}

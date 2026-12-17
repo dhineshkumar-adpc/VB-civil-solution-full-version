@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),zlib=require('zlib');
-const html=fs.readFileSync('/home/claude/proj/VB-civil-sollution-exe-main/index.html','utf8');
+const html=fs.readFileSync('/home/claude/work/kavi-final-software-date-24-11-2026-main/index.html','utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const loader=scripts.find(s=>s.includes('window.__VBCS='));
 let pass=0,fail=0; const ok=(c,m)=>{ c?pass++:fail++; console.log(c?'  ✓':'  ✗ FAIL:',m); };
@@ -27,7 +27,7 @@ function boot(dir, preDB){
   ok(JSON.parse(fs.readFileSync(main)).sales.length===500,'data content correct');
   await new Promise(r=>setTimeout(r,800));
   const bk=path.join(dir,'Backups'); const files=fs.existsSync(bk)?fs.readdirSync(bk):[];
-  ok(files.some(f=>/^VBCS_Daily_/.test(f))&&files.some(f=>/^VBCS_Monthly_/.test(f)),'daily + monthly backups created: '+files.join(','));
+  ok(files.some(f=>/^VBC_Daily_/.test(f))&&files.some(f=>/^VBC_Monthly_/.test(f)),'daily + monthly backups created: '+files.join(','));
   ok(zlib.gunzipSync(fs.readFileSync(path.join(bk,files[0]))).length>100,'backup is valid gzip');
   console.log('2. second save keeps previous copy');
   a.win.DB=mkDB(700); a.win.__VBCS.persist();

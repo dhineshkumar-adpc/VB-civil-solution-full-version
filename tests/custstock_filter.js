@@ -1,0 +1,15 @@
+const path=require('path');const {chromium}=require('playwright');let f=0;const ok=(n,c,d)=>{if(!c)f++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(d).slice(0,400)));};
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
+await p.goto('file://'+path.join(__dirname,'..','index.html'));await p.waitForTimeout(900);
+const r=await p.evaluate(()=>{ DB=freshDB(); DB.invMain.forEach(x=>x.total_stock=100); DB.invSub.forEach(x=>x.total_stock=100); const m=DB.invMain[0].product, s=DB.invSub[0].product;
+ const bn=newBN(); apiAddOrder({billNo:bn,customer:'Z',phone:'9000000001',address:'',outDate:'2026-12-02',inDate:'2026-12-04',days:3,months:1,items:[{name:m,qty:4,price:5,monthPrice:0,calcType:'daily',group:'MAIN'},{name:s,qty:6,price:5,monthPrice:0,calcType:'daily',group:'SUB'}],total:0,balance:0});
+ swMain('custstock'); const out={}; const view=v=>{ document.getElementById('cs-view').value=v; document.getElementById('cs-inv').value=''; csRender(); };
+ ['register','balance','detail'].forEach(v=>{ ['','MAIN','SUB'].forEach(g=>{ document.getElementById('cs-view').value=v; document.getElementById('cs-inv').value=g; csRender(); const h=document.getElementById(v==='detail'?'cs-list':'cs-matrix').innerHTML; out[v+'|'+g]={m:h.includes('>'+m.toUpperCase()+'<')||h.includes(m),s:h.includes(s),main:h.includes('Main Stock'),sub:h.includes('Sub Stock')}; }); });
+ return {m,s,out,prods:document.getElementById('cs-prod').innerHTML.includes(m)}; });
+const o=r.out;
+ok('register: Main only shows only Main columns',o['register|MAIN'].main&&!o['register|MAIN'].sub&&o['register|MAIN'].m&&!o['register|MAIN'].s,o['register|MAIN']);
+ok('register: Sub only shows only Sub columns',!o['register|SUB'].main&&o['register|SUB'].sub&&o['register|SUB'].s&&!o['register|SUB'].m,o['register|SUB']);
+ok('register: All shows both',o['register|'].main&&o['register|'].sub,o['register|']);
+ok('customer stock view filters',o['balance|MAIN'].m&&!o['balance|MAIN'].s&&o['balance|SUB'].s&&!o['balance|SUB'].m,[o['balance|MAIN'],o['balance|SUB']]);
+ok('detail view filters',o['detail|MAIN'].m&&!o['detail|MAIN'].s&&o['detail|SUB'].s&&!o['detail|SUB'].m,[o['detail|MAIN'],o['detail|SUB']]);
+ok('no page errors',!errs.length,errs);await b.close();process.exit(f?1:0);})();

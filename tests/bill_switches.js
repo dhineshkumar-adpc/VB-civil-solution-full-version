@@ -1,0 +1,11 @@
+const path=require('path');const {chromium}=require('playwright');
+let f=0;const ok=(n,c,d)=>{if(!c)f++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(d).slice(0,400)));};
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
+await p.goto('file://'+path.join(__dirname,'..','index.html'));await p.waitForTimeout(900);
+const r=await p.evaluate(()=>{DB=freshDB();DB.invMain[0].product='2 feet';DB.invMain[0].feet=2;DB.invMain[0].total_stock=100;
+ const bn=newBN();apiAddOrder({billNo:bn,customer:'A',phone:'9000000001',address:'',outDate:'2026-12-02',inDate:'2026-12-30',days:29,months:1,vrent:100,vrentShow:true,items:[{name:'2 feet',qty:10,price:4,monthPrice:0,calcType:'daily',group:'MAIN'}],total:1160,balance:0});
+ const b0=apiGetBills(bn,1)[0]; const o=vbBillOpts(b0,false); const out=()=>{const x=vbSplitSheets(vbOutputOpts(window.__vbRaw=o))[0]; return vbSheetHTML(x);};
+ const all=out(); vbShowSet('det',false); const noDet=out(); vbShowSet('feet',false); const noFeet=out(); vbShowSet('vrent',false); const noV=out();
+ return {all:{det:all.includes('29 days'),feet:all.includes('<td class="vb-f"'),tot:all.includes('Total Feet'),v:all.includes('வண்டி வாடகை')},noDet:noDet.includes('29 days'),noFeet:(noFeet.includes('2 × 10')||!noFeet.includes('<td class="vb-f"')||!noFeet.includes('Total Feet')),noV:noV.includes('வண்டி வாடகை'),panel:vbSidePanel(o).includes('vbsw-feet')&&vbSidePanel(o).includes('vbsw-vrent')&&vbSidePanel(o).includes('vbsw-det'),subqty:/vb-sub"><td><\/td><td class="vb-c"><\/td>/.test(all)};});
+ok('all shown by default',r.all.det&&r.all.feet&&r.all.tot&&r.all.v,r);ok('detail switch',!r.noDet,r);ok('feet switch hides only the 2 x 10 note, keeps feet + total',!r.noFeet,r);ok('vehicle rent switch',!r.noV,r);ok('side panel has 3 switches',r.panel,r);ok('total row has no qty',r.subqty,r);
+ok('no page errors',!errs.length,errs);await b.close();process.exit(f?1:0);})();

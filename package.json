@@ -10,12 +10,12 @@
   },
   "devDependencies": { "electron": "22.3.27", "electron-builder": "24.13.3" },
   "build": {
-    "appId": "shop.adpc.vbcivil",
+    "appId": "com.vbcivil.solution",
     "productName": "VB Civil Solution",
     "copyright": "Copyright (C) 2026 Dhineshkumar Adpc Murugan Trader",
     "directories": { "output": "dist" },
-    "files": ["main.js", "index.html"],
+    "files": ["main.js", "index.html", "icon.ico"],
     "extraResources": [{ "from": "build-res/netbird", "to": "netbird" }],
-    "win": { "target": ["dir"], "requestedExecutionLevel": "asInvoker" }
+    "win": { "target": ["dir"], "icon": "icon.ico", "requestedExecutionLevel": "asInvoker" }
   }
 }

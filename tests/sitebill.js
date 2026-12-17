@@ -2,7 +2,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 (async()=>{
   const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1000,height:1400}});
   p.on('pageerror',e=>console.log('PE',e.message)); p.on('dialog',d=>d.accept());
-  await p.goto('file:///home/claude/proj/VB-civil-sollution-exe-main/index.html'); await p.waitForTimeout(800);
+  await p.goto('file://'+(process.argv[2]||require('path').join(__dirname,'..','index.html'))); await p.waitForTimeout(800);
   const r=await p.evaluate(()=>{
     var s=apiCreateSite({customer:'dinesh',phone:'9786033425',address:'Plot 5, Salem'}).site;
     apiAddSiteOut(s.id,addDays(td(),-30),[{name:'Tie Beam Sheet - 5 feet',qty:10,price:3,group:'MAIN'},{name:'Tie Beam Sheet - 7 feet',qty:4,price:5,group:'MAIN'}],'',300);

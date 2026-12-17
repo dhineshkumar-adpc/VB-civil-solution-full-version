@@ -1,5 +1,5 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const URL='file://'+(process.argv[2]||'/home/claude/proj/VB-civil-sollution-exe-main/index.html');
+const URL='file://'+(process.argv[2]||'/home/claude/work/kavi-final-software-date-24-11-2026-main/index.html');
 let fails=0, passes=0;
 function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; console.log('  ✗ FAIL:',m);} }
 (async()=>{
@@ -29,7 +29,7 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   await ev(()=>{ window.__realDl=dlPDF; window.dlPDF=function(){}; });
   await ev(()=>{placeD(); el('bill-modal').style.display='none';});
   const s1=await ev(()=>({n:DB.sales.length,s:DB.sales[0]}));
-  ok(s1.n===1 && s1.s.bill_no==='VBCS-000001','bill VBCS-000001 created (preview did not burn a number)');
+  ok(s1.n===1 && s1.s.bill_no==='VBC-000001','bill VBC-000001 created (preview did not burn a number)');
   const d_total=(10*11+5*20)*(await ev(()=>dur(td(),td()).days>0?0:0)||0);
   console.log('   sale total',s1.s.total,'balance',s1.s.balance,'days',s1.s.days);
 
@@ -47,7 +47,7 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   await p.fill('#r-search','Anbu'); await p.waitForTimeout(200);
   ok((await p.$$eval('#r-ac .ac-item',x=>x.length))===1,'autocomplete shows matching pending bill');
   await p.click('#r-ac .ac-item'); await p.waitForTimeout(200);
-  ok((await p.inputValue('#r-bill'))==='VBCS-000002','auto-filled bill 2');
+  ok((await p.inputValue('#r-bill'))==='VBC-000002','auto-filled bill 2');
   ok((await p.inputValue('#rq-'+await ev(()=>ALL_PRODUCTS[0].id)))==='4','return qty prefilled with outstanding 4');
   await p.fill('#r-back',today); await p.fill('#r-unloading','300'); await p.waitForTimeout(100);
   const sum=await ev(()=>calcR());
@@ -60,7 +60,7 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   list=await ev(()=>getReturnableBills('Anbu',20).map(b=>b.billNo));
   ok(list.length===0,'fully returned bill no longer in auto-fill list');
   await ev(()=>{ swDR('return'); retClear&&retClear(); });
-  await p.fill('#r-search','VBCS-000002'); await ev(()=>retFetch());
+  await p.fill('#r-search','VBC-000002'); await ev(()=>retFetch());
   ok((await p.textContent('#r-fill-info')).includes('already returned'),'typing completed bill no. shows "already returned" message');
   await p.fill('#r-search','Ravi'); await p.waitForTimeout(200);
   ok((await p.$$eval('#r-ac .ac-item',x=>x.length))===1,'unreturned bill still listed');
@@ -74,9 +74,9 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   await ev(()=>{ swSC('pending'); });
   const pend=await ev(()=>apiGetPending().pending.map(x=>x.billNo+':'+x.type+':'+x.balance));
   console.log('   pending:',pend.join(' | '));
-  ok(pend.some(x=>x.startsWith('VBCS-000001')),'bill 1 is pending');
+  ok(pend.some(x=>x.startsWith('VBC-000001')),'bill 1 is pending');
   ok((await p.$$eval('#pending-grid button',b=>b.filter(x=>x.textContent.includes('Settle Now')).length))===1,'Settle Now only on the return-due card; dispatch card has View Bill only');
-  const bad=await ev(()=>apiSettlePayment({billNo:'VBCS-000001',payAmount:99999999,type:'DISPATCH'}));
+  const bad=await ev(()=>apiSettlePayment({billNo:'VBC-000001',payAmount:99999999,type:'DISPATCH'}));
   ok(bad.status==='error','overpayment rejected');
   await p.click('#pending-grid button:has-text("Settle Now")'); await p.waitForTimeout(150);
   await p.selectOption('#sm-method','UPI'); await p.fill('#sm-amt','100'); await p.click('#sm-confirm-btn'); await p.waitForTimeout(1600);
@@ -90,18 +90,18 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
 
   console.log('6. Monthly 30-day collection (bill 1 started 70 days ago → 2 months)');
   await ev(()=>swSC('monthly'));
-  const mrow=await ev(()=>{ var r=moBuild().rows.find(x=>x.ref==='VBCS-000001'); return {done:r.done,billed:r.billed,pending:r.pending,m1:r.months[0]}; });
+  const mrow=await ev(()=>{ var r=moBuild().rows.find(x=>x.ref==='VBC-000001'); return {done:r.done,billed:r.billed,pending:r.pending,m1:r.months[0]}; });
   ok(mrow.done===2,'2 completed months: '+JSON.stringify(mrow));
   ok(mrow.billed===2*(10*11+5*20)*30,'month rent = Σ qty×rate×30 → '+mrow.billed);
-  await ev(()=>moCollect('SMALL','VBCS-000001',1));
+  await ev(()=>moCollect('SMALL','VBC-000001',1));
   ok((await p.inputValue('#mc-amt'))==String((10*11+5*20)*30),'auto amount = month rent');
   await p.selectOption('#mc-amode','manual'); await p.fill('#mc-amt','2000'); await ev(()=>mcSubmit()); await p.waitForTimeout(1200);
-  const mon=await ev(()=>({m:monthlyCollected('VBCS-000001'),bal:DB.sales[0].balance,rc:DB.paymentLog.length}));
+  const mon=await ev(()=>({m:monthlyCollected('VBC-000001'),bal:DB.sales[0].balance,rc:DB.paymentLog.length}));
   ok(mon.m===2000 && mon.rc===2,'monthly ₹2000 collected & logged: '+JSON.stringify(mon));
-  const over=await ev(()=>apiCollectMonthly({type:'SMALL',ref:'VBCS-000001',no:1,amount:999999}));
+  const over=await ev(()=>apiCollectMonthly({type:'SMALL',ref:'VBC-000001',no:1,amount:999999}));
   ok(over.status==='error','cannot collect more than month pending');
-  await ev(()=>{ el('bill-modal').style.display='none'; moBill('SMALL','VBCS-000001',1); });
-  ok((await p.textContent('#bill-content')).includes('VBCS-000001/M1'),'monthly bill renders');
+  await ev(()=>{ el('bill-modal').style.display='none'; moBill('SMALL','VBC-000001',1); });
+  ok((await p.textContent('#bill-content')).includes('VBC-000001/M1'),'monthly bill renders');
   await ev(()=>{ el('bill-modal').style.display='none'; });
 
   console.log('7. Return of bill 1 deducts monthly rent');
@@ -118,7 +118,7 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   await ev(()=>{placeR(); el('bill-modal').style.display='none';});
   const rr2=await ev(()=>({n:DB.returns.length,r:DB.returns[1]}));
   ok(rr2.n===2 && rr2.r.monthly_applied===2000 && rr2.r.prev_advance===3000,'return stores monthly_applied 2000, prev_advance 3000');
-  const over2=await ev(()=>apiAddReturn({originalBillNo:'VBCS-000001',returnBillNo:'X',items:[{name:'1 inch sheet',qty:99}]}));
+  const over2=await ev(()=>apiAddReturn({originalBillNo:'VBC-000001',returnBillNo:'X',items:[{name:'1 inch sheet',qty:99}]}));
   ok(over2.status==='error','return of more than pending rejected');
   await ev(()=>{ swDR('return'); });
   await p.fill('#r-search','Ravi'); await p.waitForTimeout(150);
@@ -138,7 +138,7 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   await p.fill('#cl-q','ravi'); await p.waitForTimeout(150);
   await p.click('#cl-list .pc'); await p.waitForTimeout(150);
   const det=await p.textContent('#cl-detail-view');
-  ok(det.includes('VBCS-000001') && det.includes('Total Received'),'auto customer profile lists bills');
+  ok(det.includes('VBC-000001') && det.includes('Total Received'),'auto customer profile lists bills');
   await p.click('.mtab:has-text("Payments")'); 
   ok((await p.textContent('#cl-detail-view')).includes('RCPT-0000'),'payment history shows receipts');
   const dupe=await ev(()=>{ el('cl-f-name').value='x'; return 1; });
