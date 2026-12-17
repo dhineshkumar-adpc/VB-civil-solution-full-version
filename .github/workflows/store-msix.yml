@@ -31,13 +31,13 @@ jobs:
 
       - run: mkdir -p build-res/netbird && npm install
 
-      - name: Create Store logos from assets/murugan-trader-logo.png
+      - name: Create Store logos from assets/vb-logo.png
         run: |
           python -m pip install pillow
           mkdir -p build/appx
           python - <<'PY'
           from PIL import Image
-          src = Image.open('assets/murugan-trader-logo.png').convert('RGBA')
+          src = Image.open('assets/vb-logo.png').convert('RGBA')
           def make(name, w, h):
               c = Image.new('RGBA', (w, h), (255, 255, 255, 0))
               s = int(min(w, h) * 0.9)
