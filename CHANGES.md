@@ -1,3 +1,12 @@
+# Sales scan / lock / backup fixes (Dec 2026)
+- Sales scan: one scan = qty 1 (the auto-add timer and the scanner's Enter both added the product). Scan box stays focused, so no click is needed before every scan.
+- Sales scan: unknown barcode no longer stays in the box (the next scan was glued to it and never matched); shows 'Product not found'.
+- Sales edit: payments collected later via Collect Due are now counted in the 'payment more than total' check.
+- Sales amounts now show paise (Total 286.5, Due 0.5) instead of rounding to whole rupees.
+- Lock button (sidebar): one click locks at once; unlocking needs the password. All lock settings (password, change/remove, locked tabs) moved to the new Lock tab.
+- Sales History can be locked (Lock tab -> tick Sales History); New Sale stays the first Sales tab; the product list shows only while you search (scan adds directly).
+- Excel backup now includes Sales Products, Sales Invoices and Sales Returns (the JSON backup already had all data).
+
 # Bug-fix round: sync / stock / bills (Dec 2026)
 - Sales stock is now derived from invoices and returns (opening + adjustments - sold + returned) and ids are globally unique, so two PCs selling at the same time never mismatch. Duplicate invoice / return numbers made on two PCs are renumbered after a sync.
 - New Data check in the bell: over-returned bills / sites, sales stock below 0, duplicate bill numbers (shown after every sync merge).
