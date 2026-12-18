@@ -2663,7 +2663,10 @@ function apiSettleSitePayment(siteId, amount, notes, date, method){
   var amt=round2(amount);
   if(!(amt>0)) return {status:'error', message:'Enter a valid payment amount'};
   site.payments = site.payments || [];
-  var before=computeSiteTotals(site).balanceDue, after=Math.max(0,round2(before-amt));
+  var tt0=computeSiteTotals(site), before=tt0.balanceDue, after=Math.max(0,round2(before-amt));
+  // Once every piece is back (nothing pending / missing) the bill is final, so a payment larger than the balance is a typing mistake
+  // (same rule as Return bills). While material is still out the amount may exceed the estimate: it is an advance.
+  if(tt0.totalPending<=0 && tt0.totalMissingQty<=0 && amt>before+0.001) return {status:'error', message:'Payment is more than the pending balance (\u20B9'+before+')'};
   var rn=makeReceiptNo();
   site.payments.push({id:(site.payments.length+1), uid:uid(), date:toISODate(date)||td(), amount:amt, notes:notes||'', method:method||'Cash', kind:'PAYMENT', receipt_no:rn, before:before, after:after, ts:new Date().toISOString()});
   auditLog('PAYMENT', site.customer+' · '+site.site_no+' · ₹'+amt, rn);
