@@ -7116,8 +7116,16 @@ function dlXL_run(){
     return [s.site_no,s.customer,s.phone,s.address||'',s.status,s.created_at?new Date(s.created_at).toLocaleDateString('en-IN'):'',s.grandRent,s.loading||0,s.unloading||0,s.damage||0,s.totalPayments,s.balanceDue];
   }));
   if(sl.length>1) XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sl),'Site Ledger');
+  try{ var spR=function(a){ return Number((a||[]).reduce(function(s,x){ return s+(Number(x.amount)||0); },0).toFixed(2)); };
+    var spPr=[['Name','SKU','Barcode','Price','Cost','GST %','Unit','Stock','Reorder']].concat((DB.spProducts||[]).map(function(p){ return [p.name,p.sku||'',p.barcode||'',p.price,p.cost,p.gst,p.unit,p.stock,p.reorder]; }));
+    if(spPr.length>1) XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(spPr),'Sales Products');
+    var spIn=[['Invoice','Date','Time','Customer','Phone','Subtotal','Tax','Total','Paid','Items']].concat((DB.spInvoices||[]).map(function(i){ return [i.no,i.date,i.time||'',i.cust&&i.cust.name,i.cust&&i.cust.phone,i.sub,i.tax,i.total,spR(i.pays),(i.lines||[]).map(function(l){ return l.name+' x'+l.qty+' @'+l.price; }).join(' | ')]; }));
+    if(spIn.length>1) XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(spIn),'Sales Invoices');
+    var spRt=[['Return','Invoice','Date','Amount','Reason','Items']].concat((DB.spReturns||[]).map(function(r){ var iv=(DB.spInvoices||[]).find(function(x){ return x.id===r.invId; }); return [r.no,iv?iv.no:'',r.date,r.amount,r.why||'',(r.lines||[]).map(function(l){ return l.name+' x'+l.qty; }).join(' | ')]; }));
+    if(spRt.length>1) XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(spRt),'Sales Returns');
+  }catch(e){ console.error('sales excel',e); }
   XLSX.writeFile(wb,'VBC_Data_'+new Date().toLocaleDateString('en-IN').replace(/\//g,'-')+'.xlsx');
-  toast('✅ Excel downloaded — includes Site Ledger!');
+  toast('✅ Excel downloaded — includes Site Ledger + Sales!');
 }
 function ulXL(input){
   if(!input.files.length)return;
@@ -10409,7 +10417,7 @@ window.lkClose=function(){ var m=$('lk-modal'); if(m){ m.style.display='none'; m
 var MSG='<div id="lk-msg" style="font-size:12.5px;min-height:18px;margin-top:8px;font-weight:600"></div>';
 function head(t,sub){ return '<div style="font-size:17px;font-weight:800">'+t+'</div>'+(sub?'<div style="font-size:12.5px;color:#64748b;margin-top:4px;line-height:1.45">'+sub+'</div>':''); }
 
-window.lkClick=function(){ if(!L()) lkOpen('set'); else if(lkLocked()) lkOpen('unlock'); else lkOpen('manage'); };
+window.lkClick=function(){ if(!L()) lkOpen('set'); else if(lkLocked()) lkOpen('unlock'); else lkLockNow(); };
 window.lkOpen=function(mode,ctx){
   if(ctx && ctx.go!==undefined) pendingGo=ctx.go||null; else if(mode!=='recover'&&mode!=='change'&&mode!=='remove') pendingGo=null;
   window.__lkGo=pendingGo;
@@ -10429,10 +10437,10 @@ window.lkOpen=function(mode,ctx){
       '<button class="lk-b lk-g" onclick="lkClose()">Close</button></div>');
   } else if(mode==='change'){
     modal(head('🔑 Change password')+'<input id="lk-p0" type="password" placeholder="Current password" autocomplete="current-password"><input id="lk-p1" type="password" placeholder="New password (min 4)" autocomplete="new-password"><input id="lk-p2" type="password" placeholder="Confirm new password" autocomplete="new-password">'+MSG+
-      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkOpen(\'manage\')">Back</button><button class="lk-b lk-p" data-enter onclick="lkChangePw()">Save</button></div>');
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkClose()">Back</button><button class="lk-b lk-p" data-enter onclick="lkChangePw()">Save</button></div>');
   } else if(mode==='remove'){
     modal(head('🗑 Remove lock','Password-um lock-um neekkapadum. Dashboard & Customers yellorukkum open aagum.')+'<input id="lk-p0" type="password" placeholder="Admin password" autocomplete="current-password">'+MSG+
-      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkOpen(\'manage\')">Back</button><button class="lk-b lk-r" data-enter onclick="lkRemove()">Remove</button></div>');
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkClose()">Back</button><button class="lk-b lk-r" data-enter onclick="lkRemove()">Remove</button></div>');
   } else if(mode==='recover'){
     modal(head('🛟 Recovery code','Password set pannappo kaattina 12-letter recovery code-ai podunga, pudhu password set pannalaam.')+'<input id="lk-rc" placeholder="XXXX-XXXX-XXXX" autocomplete="off"><input id="lk-p1" type="password" placeholder="New password (min 4)" autocomplete="new-password"><input id="lk-p2" type="password" placeholder="Confirm new password" autocomplete="new-password">'+MSG+
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="lk-b lk-g" onclick="lkOpen(\'unlock\',{go:window.__lkGo||null})">Back</button><button class="lk-b lk-p" data-enter onclick="lkRecover()">Reset password</button></div>');
@@ -10466,7 +10474,7 @@ window.lkUnlock=function(){
   if(hashPw(v('lk-p1'),l.salt)!==l.hash){ failed(); return msg(waitMsg()||'Password thappu'); }
   fails=0; l.locked=false; try{ auditLog('UNLOCK','Dashboard + Customers unlocked',''); }catch(e){}
   var go=pendingGo; saveDB(); lkClose(); lkApply(); try{ toast('🔓 Unlocked'); }catch(e){}
-  if(go) window.swMain(go);
+  if(go==='sales_hist'){ window.swMain('sales'); window.spView('hist'); } else if(go) window.swMain(go);
 };
 window.lkChangePw=function(){
   var l=L(); if(!l) return lkClose(); var w=waitMsg(); if(w) return msg(w);
@@ -10507,8 +10515,8 @@ window.lkApply=function(){
   try{
     css(); var tabs=document.querySelectorAll('.tabs .tab'), on=lkLocked(), l=L();
     TAB_ORDER.forEach(function(t){ var e=tabs[TAB_ORDER.indexOf(t)]; if(e) e.classList.toggle('lk-locked',on&&lockTabs().indexOf(t)>=0); });
-    var b=$('lk-btn'), n=$('lk-note');
-    if(b){ b.textContent=on?'🔒':'🔓'; b.title=!l?'Admin Lock — set password':(on?'Locked — tap to unlock':'Unlocked — tap to manage'); b.className='lk-btn'+(on?' on':''); }
+    try{ var sp0=$('pane-sales'); if(window.spRender&&sp0&&sp0.classList.contains('on')) spRender(); var lp0=$('pane-lock'); if(window.renderLockTab&&lp0&&lp0.classList.contains('on')) renderLockTab(); }catch(e){} var b=$('lk-btn'), n=$('lk-note');
+    if(b){ b.textContent=on?'🔒':'🔓'; b.title=!l?'Admin Lock — set password':(on?'Locked — tap to unlock':'Unlocked — tap to lock now'); b.className='lk-btn'+(on?' on':''); }
     if(n) n.textContent=on?'Dashboard & Customers hidden · billing works':(l?'Dashboard & Customers open':'Dashboard & Customers not protected');
     if(on){ var act=document.querySelector('.tabs .tab.on'), idx=[].indexOf.call(tabs,act); if(idx>=0 && lockTabs().indexOf(TAB_ORDER[idx])>=0){ var ok=TAB_ORDER.find(function(x){ return lockTabs().indexOf(x)<0; }); _sw(ok||'smallc'); } }
   }catch(e){}
@@ -10965,6 +10973,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   function validate(){
     if(!SP.cart.length) return 'Add at least one product';
     var tot=totals(SP.cart,SP.inter,SP.bd), paid=R2(METHODS.reduce(function(s,m){ return s+(Number(SP.pay[m])||0); },0));
+    if(SP.editId){ var oldI=A('spInvoices').find(function(i){ return i.id===SP.editId; }); if(oldI) paid=R2(paid+(oldI.pays||[]).filter(function(p){ return p.later; }).reduce(function(s,p){ return s+(Number(p.amount)||0); },0)); }
     if(paid-tot.total>0.01) return 'Payment is more than the invoice total';
     if(METHODS.some(function(m){ return (Number(SP.pay[m])||0)<0; })) return 'Payment cannot be negative';
     for(var i=0;i<SP.cart.length;i++){ var l=SP.cart[i]; if(!(Number(l.qty)>0)) return l.name+': qty must be more than 0'; if(!(Number(l.price)>=0)) return l.name+': check the price'; if(!cfg().negStock){ var av=stockAvail(l.pid,SP.editId); if(av+1e-9<l.qty) return 'Insufficient stock for '+l.name+'. Available: '+av; } }
@@ -11028,7 +11037,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   window.spDel=function(i){ SP.cart.splice(i,1); spRender(); };
   window.spField=function(path,v){ if(path==='name'||path==='phone') SP.cust[path]=v; else if(path==='bd'){ SP.bd=Math.max(0,Number(v)||0); } else if(path==='inter'){ SP.inter=!!v; spRender(); return; } else SP.pay[path]=Math.max(0,Number(v)||0); spTotalsUI(); };
   window.spPayFull=function(){ var t=totals(SP.cart,SP.inter,SP.bd); SP.pay={Cash:t.total,UPI:0,Card:0,Bank:0}; spRender(); };
-  window.spScan=function(v){ v=String(v||'').trim().toLowerCase(); if(!v) return; var m=A('spProducts').filter(function(p){ return String(p.barcode||'').toLowerCase()===v||String(p.sku||'').toLowerCase()===v; }); if(!m.length) m=A('spProducts').filter(function(p){ return String(p.name).toLowerCase().indexOf(v)>=0; }); if(m.length===1){ SP.q=''; spBeep(true); spAdd(m[0].id); return; } else { SP.q=v; if(!m.length) spBeep(false); } spRender(); };
+  window.spScan=function(v){ clearTimeout(window.__spqt); v=String(v||'').trim().toLowerCase(); if(!v) return; var m=A('spProducts').filter(function(p){ return String(p.barcode||'').toLowerCase()===v||String(p.sku||'').toLowerCase()===v; }); if(!m.length) m=A('spProducts').filter(function(p){ return String(p.name).toLowerCase().indexOf(v)>=0; }); if(m.length===1){ SP.q=''; spBeep(true); spAdd(m[0].id); return; } else if(!m.length){ spBeep(false); SP.q=''; SP.focusScan=true; toast('⚠ Product not found: '+v); } else { SP.q=v; } spRender(); };
   function spTotalsUI(){ var t=totals(SP.cart,SP.inter,SP.bd), e=$('sp-tot'); if(e) e.innerHTML=totHtml(t); [].forEach.call(document.querySelectorAll('[data-lt]'),function(c){ var l=SP.cart[+c.getAttribute('data-lt')]; if(l) c.textContent=vbRs(lineCalc(l,SP.inter).total); }); }
   function totHtml(t){ var paid=R2(METHODS.reduce(function(s,m){ return s+(Number(SP.pay[m])||0); },0)), bal=R2(t.total-paid);
     return '<div class="row"><span>Subtotal</span><b>'+vbRs(t.sub)+'</b></div>'+(t.bd>0?'<div class="row"><span>Bill discount</span><b>− '+vbRs(t.bd)+'</b></div>':'')+(SP.inter?'<div class="row"><span>IGST</span><b>'+vbRs(t.igst)+'</b></div>':'<div class="row"><span>CGST</span><b>'+vbRs(t.cgst)+'</b></div><div class="row"><span>SGST</span><b>'+vbRs(t.sgst)+'</b></div>')+'<div class="row" style="font-size:18px"><span>Total</span><b>'+vbRs(t.total)+'</b></div><div class="row"><span>Paid</span><b style="color:var(--ok)">'+vbRs(paid)+'</b></div><div class="row"><span>Balance</span><b style="color:'+(bal>0.009?'var(--er)':bal<-0.009?'#7c3aed':'var(--ok)')+'">'+(bal<-0.009?'Over-paid '+vbRs(-bal):vbRs(Math.max(0,bal)))+'</b></div>'; }
@@ -11067,11 +11076,11 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   window.spDelReturn=function(rid){ var r=A('spReturns').find(function(x){ return x.id===rid; }); if(!r||!confirm('Delete return '+r.no+'? Stock will be reduced again.')) return; var bad=r.lines.find(function(l){ var p=prod(l.pid); return p&&(Number(p.stock)||0)<l.qty; }); if(bad){ toast('⚠ Not enough stock to undo the return for '+bad.name); return; } DB.spReturns=A('spReturns').filter(function(x){ return x.id!==rid; }); spRecalc(); saveDB(); spRender(); };
   // ---------------- screens ----------------
   function inRange(d,rg){ if(rg==='all') return true; var t=td(); if(rg==='today') return d===t; if(rg==='month') return String(d).slice(0,7)===t.slice(0,7); if(rg==='year') return String(d).slice(0,4)===t.slice(0,4); return true; }
-  window.spView=function(v){ SP.view=v; spRender(); };
+  window.spView=function(v){ if(v==='hist'&&window.lkBlocked&&lkBlocked('sales_hist')){ lkOpen('unlock',{go:'sales_hist'}); return; } SP.view=v; spRender(); };
   window.spSet=function(k,v){ SP[k]=v; spRender(); };
   window.spRender=function(){
-    var root=$('sp-root'); if(!root) return; try{ spRecalc(); }catch(e){}
-    var tabs=[['pos','🛒 New Sale'],['hist','🧾 Sales History'],['prod','📦 Products'],['due','💰 Dues']];
+    var root=$('sp-root'); if(!root) return; if(SP.view==='hist'&&window.lkBlocked&&lkBlocked('sales_hist')) SP.view='pos'; try{ spRecalc(); }catch(e){}
+    var tabs=[['prod','📦 Products'],['pos','🛒 New Sale'],['hist','🧾 Sales History'+(window.lkBlocked&&lkBlocked('sales_hist')?' 🔒':'')],['due','💰 Dues']];
     var h='<div class="mini-tabs">'+tabs.map(function(t){ return '<div class="mtab'+(SP.view===t[0]?' on':'')+'" onclick="spView(\''+t[0]+'\')">'+t[1]+'</div>'; }).join('')+'</div>';
     if(SP.view==='pos') h+=posHtml(); else if(SP.view==='hist') h+=histHtml(); else if(SP.view==='prod') h+=prodHtml(); else h+=dueHtml();
     root.innerHTML=h; if(SP.view==='pos'){ spTotalsUI(); if(SP.focusScan){ SP.focusScan=false; var sq=$('sp-q'); if(sq){ sq.focus(); } } }
@@ -11090,6 +11099,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     return h;
   }
   window.spBeep=function(ok){ try{ var C=window.AudioContext||window.webkitAudioContext, c=new C(), o=c.createOscillator(), g=c.createGain(); o.frequency.value=ok?1100:300; g.gain.value=.08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(function(){ o.stop(); c.close(); },ok?90:220); }catch(e){} };
+  document.addEventListener('keydown',function(e){ try{ var q=$('sp-q'), pn=$('pane-sales'); if(SP.view!=='pos'||!q||!pn||!pn.classList.contains('on')||e.ctrlKey||e.altKey||e.metaKey) return; var a=document.activeElement, tg=a?a.tagName:''; if(e.key==='Enter'&&a&&a!==q&&tg==='INPUT'&&a.type==='number'&&$('sp-root')&&$('sp-root').contains(a)){ q.focus(); return; } if(e.key.length!==1||tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(a&&a.isContentEditable)) return; q.focus(); }catch(x){} },true);
   window.SP_q=function(v){ SP.q=v; clearTimeout(window.__spqt);
     var t=String(v||'').trim().toLowerCase();
     if(t.length>=3){ var m=A('spProducts').filter(function(p){ return String(p.barcode||'').toLowerCase()===t||String(p.sku||'').toLowerCase()===t; }); if(m.length===1){ window.__spqt=setTimeout(function(){ SP.q=''; SP.focusScan=true; spBeep(true); spAdd(m[0].id); },120); return; } }
@@ -11287,24 +11297,28 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
 // ═══════════════ MAIN OFFICE CONTROL: choose which tabs are locked for this office (password to open) ═══════════════
 (function(){
   var $=function(i){ return document.getElementById(i); };
-  function names(){ var t=document.querySelectorAll('.sidebar .tabs .tab'); return TAB_ORDER.map(function(id,i){ return {id:id,name:t[i]?t[i].textContent.replace(/\s+/g,' ').trim():id}; }); }
+  function names(){ var t=document.querySelectorAll('.sidebar .tabs .tab'); var r=TAB_ORDER.map(function(id,i){ return {id:id,name:t[i]?t[i].textContent.replace(/\s+/g,' ').trim():id}; }); r.push({id:'sales_hist',name:'🧾 Sales History (inside Sales tab)'}); return r; }
   window.lkTabsHtml=function(){
     var has=lkHasPassword(), sel=lkTabs(), locked=lkLocked(), card='background:#fff;border:1px solid #e3e8f4;border-radius:12px;padding:18px 20px;margin-bottom:16px;max-width:900px';
     var h='<div style="'+card+'"><div style="font-size:16px;font-weight:800;margin-bottom:6px">🔐 Tab lock — Main Office control</div><div class="note">இந்த office-ல எந்த tab-ஐ lock பண்ணணும்னு Main Office இங்க தேர்வு பண்ணலாம். Lock ஆன tab-ஐ திறக்க <b>password</b> வேணும். <b>Main Office PC-ல இந்த office-ஐ 🪟 New window-ல திறந்து set பண்ணுங்க</b> — branch PC-க்கும் தானா sync ஆகும். Lock/Unlock பட்டன்: sidebar-ன் கீழ் இடது 🔒.</div>';
     h+='<div style="margin:8px 0;font-weight:700">Status: '+(!has?'<span class="cc-tag cc-wn">No password yet</span>':(locked?'<span class="cc-tag cc-er">🔒 LOCKED</span>':'<span class="cc-tag cc-ok">🔓 Unlocked</span>'))+' <button class="btn bo" style="padding:4px 10px;margin-left:8px" onclick="lkClick()">'+(has?(locked?'🔓 Unlock…':'🔒 Lock now'):'🔑 Set lock password')+'</button></div>';
+    if(has) h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px"><button class="btn bo" onclick="lkOpen(\'change\')">🔑 Change password</button><button class="btn bo" onclick="lkOpen(\'remove\')">🗑 Remove lock</button></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:8px 0">'+names().map(function(t){ return '<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border:1px solid var(--bd);border-radius:8px;padding:6px 9px;cursor:pointer"><input type="checkbox" class="lkt-cb" value="'+t.id+'" style="width:auto" '+(sel.indexOf(t.id)>=0?'checked':'')+'> '+esc(t.name)+'</label>'; }).join('')+'</div>';
-    h+='<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'+(has?'<div class="fl" style="max-width:240px"><label>Lock password (to save)</label><input id="lkt-pw" type="password" autocomplete="off"></div>':'')+'<button class="btn bg" onclick="lkTabsSave()">💾 Save locked tabs</button><button class="btn bo" onclick="lkTabsPreset(\'money\')">💰 Money tabs preset</button></div><div style="font-size:11px;color:var(--mu);margin-top:6px">⚠ <b>⚙️ Settings</b> tab-ஐயும் lock பண்ணுங்க — இல்லன்னா இந்த selection-ஐ யாரும் மாத்திடலாம்.</div></div>';
+    h+='<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'+(has?'<div class="fl" style="max-width:240px"><label>Lock password (to save)</label><input id="lkt-pw" type="password" autocomplete="off"></div>':'')+'<button class="btn bg" onclick="lkTabsSave()">💾 Save locked tabs</button><button class="btn bo" onclick="lkTabsPreset(\'money\')">💰 Money tabs preset</button></div><div style="font-size:11px;color:var(--mu);margin-top:6px">⚠ <b>🔐 Lock</b> tab-ஐயும் lock பண்ணுங்க — இல்லன்னா இந்த selection-ஐ யாரும் மாத்திடலாம்.</div></div>';
     return h;
   };
-  window.lkTabsPreset=function(k){ var m={money:['dashboard','clients','sales','offices','custstock','prices','expenses','income','payroll','reports','backup','settings']}[k]||[]; [].forEach.call(document.querySelectorAll('.lkt-cb'),function(c){ c.checked=m.indexOf(c.value)>=0; }); };
+  window.lkTabsPreset=function(k){ var m={money:['dashboard','clients','sales','offices','custstock','prices','expenses','income','payroll','reports','backup','settings','lock','sales_hist']}[k]||[]; [].forEach.call(document.querySelectorAll('.lkt-cb'),function(c){ c.checked=m.indexOf(c.value)>=0; }); };
   window.lkTabsSave=function(){
     if(!lkHasPassword()){ toast('⚠ முதல்ல lock password set பண்ணுங்க (🔑 button)'); return; }
     var pw=($('lkt-pw')||{}).value||''; if(!lkVerify(pw)){ toast('⚠ Password தப்பு'); return; }
     var arr=[].filter.call(document.querySelectorAll('.lkt-cb'),function(c){ return c.checked; }).map(function(c){ return c.value; });
-    if(arr.indexOf('settings')<0 && !confirm('⚙️ Settings tab lock ஆகாது — யாரும் இந்த selection-ஐ மாத்தலாம்.\nContinue?')) return;
-    DB.adminLock.tabs=arr; saveDB(); try{ auditLog('LOCK_TABS','locked tabs: '+arr.join(','),''); }catch(e){} try{ lkApply(); }catch(e){} toast('✅ Locked tabs saved ('+arr.length+')'); renderSettings();
+    if(arr.indexOf('lock')<0 && !confirm('🔐 Lock tab lock ஆகாது — யாரும் இந்த selection-ஐ மாத்தலாம்.\nContinue?')) return;
+    DB.adminLock.tabs=arr; saveDB(); try{ auditLog('LOCK_TABS','locked tabs: '+arr.join(','),''); }catch(e){} try{ lkApply(); }catch(e){} toast('✅ Locked tabs saved ('+arr.length+')'); renderLockTab();
   };
-  var _rs2=window.renderSettings; window.renderSettings=function(){ _rs2.apply(this,arguments); var root=$('set-root'); if(root){ var d=document.createElement('div'); d.innerHTML=lkTabsHtml(); root.insertBefore(d,root.children[1]||null); } };
+  window.renderLockTab=function(){ var r=$('lock-root'); if(!r) return; r.innerHTML='<div style="font-size:20px;font-weight:800;margin-bottom:14px">🔐 Lock settings</div>'+lkTabsHtml(); };
+  function addLockTab(){ var tabs=document.querySelector('.tabs'), bk=$('pane-backup'); if(!tabs||!bk||$('pane-lock')) return; var tb=document.createElement('div'); tb.className='tab'; tb.textContent='🔐 Lock'; tb.onclick=function(){ swMain('lock'); }; tabs.appendChild(tb); TAB_ORDER.push('lock'); var pn=document.createElement('div'); pn.className='pane'; pn.id='pane-lock'; pn.innerHTML='<div id="lock-root"></div>'; bk.parentNode.insertBefore(pn,bk.nextSibling); }
+  addLockTab();
+  var _swL=window.swMain; window.swMain=function(t){ var r=_swL.apply(this,arguments); if(t==='lock') renderLockTab(); return r; };
 })();
 
 // ═══════════════ DATA CHECK: problems that can appear when two PCs worked at the same moment (shown in the 🔔 bell) ═══════════════
