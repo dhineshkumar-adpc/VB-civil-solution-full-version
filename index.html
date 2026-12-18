@@ -3023,6 +3023,7 @@ function renderAlertPanel(){
     var od=p.daysLeft<0;
     var lbl= od ? ('🔴 Overdue by '+Math.abs(p.daysLeft)+' day(s)') : (p.daysLeft===0 ? '🟠 Due today' : ('🟡 Due in '+p.daysLeft+' day(s)'));
     if(p.kind==='REMIND') return remItemHTML(p);
+ if(p.kind==='ISSUE') return issueHTML(p);
  if(p.kind==='SITE'){
  return '<div class="alert-item'+(od?' od':'')+'">'+
         '<div style="font-weight:800">🏗️ '+p.billNo+' — '+esc(p.customer)+'</div>'+
@@ -10342,7 +10343,9 @@ if(typeof _rd==='function'){ window.resetDForm=function(){ var r=_rd.apply(this,
 setRT();
 
 // ───────────── ADMIN LOCK ─────────────
-var LOCK_TABS=['dashboard','clients'];            // Dashboard + 👥 Customers
+var LOCK_TABS=['dashboard','clients'];            // default: Dashboard + 👥 Customers (the Main Office can choose other tabs in Settings)
+function lockTabs(){ var l=window.DB&&DB.adminLock; return (l&&Array.isArray(l.tabs))?l.tabs:LOCK_TABS; }
+window.lkTabs=lockTabs;
 // small synchronous SHA-256 (works in every browser / the installed app)
 function sha256(ascii){
   function rr(v,a){ return (v>>>a)|(v<<(32-a)); }
@@ -10372,7 +10375,8 @@ function normRec(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')
 function L(){ var l=window.DB&&DB.adminLock; return (l&&l.hash)?l:null; }
 window.lkHasPassword=function(){ return !!L(); };
 window.lkLocked=function(){ var l=L(); return !!(l&&l.locked); };
-window.lkBlocked=function(t){ return lkLocked() && LOCK_TABS.indexOf(t)>=0; };
+window.lkBlocked=function(t){ return lkLocked() && lockTabs().indexOf(t)>=0; };
+window.lkVerify=function(pw){ var l=L(); return !!l && hashPw(pw,l.salt)===l.hash; };
 
 var fails=0, blockUntil=0, pendingGo=null;
 function waitMsg(){ var s=Math.ceil((blockUntil-Date.now())/1000); return s>0?('Too many wrong tries — '+s+' sec wait pannunga'):''; }
@@ -10499,11 +10503,11 @@ window.swMain=function(t){
 window.lkApply=function(){
   try{
     css(); var tabs=document.querySelectorAll('.tabs .tab'), on=lkLocked(), l=L();
-    LOCK_TABS.forEach(function(t){ var e=tabs[TAB_ORDER.indexOf(t)]; if(e) e.classList.toggle('lk-locked',on); });
+    TAB_ORDER.forEach(function(t){ var e=tabs[TAB_ORDER.indexOf(t)]; if(e) e.classList.toggle('lk-locked',on&&lockTabs().indexOf(t)>=0); });
     var b=$('lk-btn'), n=$('lk-note');
     if(b){ b.textContent=on?'🔒':'🔓'; b.title=!l?'Admin Lock — set password':(on?'Locked — tap to unlock':'Unlocked — tap to manage'); b.className='lk-btn'+(on?' on':''); }
     if(n) n.textContent=on?'Dashboard & Customers hidden · billing works':(l?'Dashboard & Customers open':'Dashboard & Customers not protected');
-    if(on){ var act=document.querySelector('.tabs .tab.on'), idx=[].indexOf.call(tabs,act); if(idx>=0 && LOCK_TABS.indexOf(TAB_ORDER[idx])>=0) _sw('smallc'); }
+    if(on){ var act=document.querySelector('.tabs .tab.on'), idx=[].indexOf.call(tabs,act); if(idx>=0 && lockTabs().indexOf(TAB_ORDER[idx])>=0){ var ok=TAB_ORDER.find(function(x){ return lockTabs().indexOf(x)<0; }); _sw(ok||'smallc'); } }
   }catch(e){}
 };
 var _as=window.__afterSync;
@@ -10938,7 +10942,21 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     do{ no=c.prefix+'-'+new Date().getFullYear()+'-'+String(n).padStart(5,'0'); n++; }while(used[no]);
     DB._spinv=n; return no;
   }
-  function newId(k){ DB[k]=(Number(DB[k])||1); return DB[k]++; }
+  // ids are globally unique (two PCs can never create the same id) — stock is DERIVED from the records so two PCs selling at the same time never mismatch
+  function newId(k){ var id; do{ id=Date.now()*1000+Math.floor(Math.random()*1000); }while(A('spProducts').some(function(x){ return x.id===id; })||A('spInvoices').some(function(x){ return x.id===id; })||A('spReturns').some(function(x){ return x.id===id; })); return id; }
+  function qtySold(pid){ var q=0; A('spInvoices').forEach(function(i){ (i.lines||[]).forEach(function(l){ if(l.pid===pid) q+=Number(l.qty)||0; }); }); return R2(q); }
+  function qtyRet(pid){ var q=0; A('spReturns').forEach(function(r){ (r.lines||[]).forEach(function(l){ if(l.pid===pid) q+=Number(l.qty)||0; }); }); return R2(q); }
+  // stock = opening/adjustments (p.adjust) − sold + returned
+  window.spRecalc=function(){ var ch=false; A('spProducts').forEach(function(p){ var sold=qtySold(p.id), ret=qtyRet(p.id); if(p.adjust===undefined||p.adjust===null){ p.adjust=R2((Number(p.stock)||0)+sold-ret); ch=true; } var st=R2(p.adjust-sold+ret); if(p.stock!==st){ p.stock=st; ch=true; } }); return ch; };
+  // after a sync merge: repair duplicate invoice / return numbers made on two PCs at the same time
+  window.spFixDupes=function(){
+    var ch=false, seen={};
+    A('spInvoices').slice().sort(function(a,b){ return String(a.created||'').localeCompare(String(b.created||''))||(a.id-b.id); }).forEach(function(i){ if(seen[i.no]){ i.no=nextNo(); ch=true; } seen[i.no]=1; });
+    var byInv={}; A('spReturns').forEach(function(r){ (byInv[r.invId]=byInv[r.invId]||[]).push(r); });
+    Object.keys(byInv).forEach(function(k){ var inv=A('spInvoices').find(function(i){ return String(i.id)===k; }); if(!inv) return; byInv[k].sort(function(a,b){ return String(a.created||'').localeCompare(String(b.created||''))||(a.id-b.id); }).forEach(function(r,ix){ var no='SR-'+inv.no.replace(/^[^-]*-/,'')+'-'+(ix+1); if(r.no!==no){ r.no=no; ch=true; } }); });
+    return ch;
+  };
+  window.spAfterSync=function(){ try{ var a=spFixDupes(), b=spRecalc(); if(a||b) saveDB(); }catch(e){ console.error('sales after-sync',e); } };
   // ---------------- place / edit / delete ----------------
   function stockAvail(pid,ignoreInvId){ var p=prod(pid); if(!p) return 0; var s=Number(p.stock)||0; if(ignoreInvId){ var inv=A('spInvoices').find(function(i){ return i.id===ignoreInvId; }); if(inv) inv.lines.forEach(function(l){ if(l.pid===pid) s+=Number(l.qty)||0; }); } return s; }
   function validate(){
@@ -10962,7 +10980,6 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     if(SP.editId){
       var old=A('spInvoices').find(function(i){ return i.id===SP.editId; }); if(!old){ toast('⚠ Invoice not found'); return null; }
       var pb=paidOf(old);
-      old.lines.forEach(function(l){ var p=prod(l.pid); if(p) p.stock=R2((Number(p.stock)||0)+l.qty); });
       inv=build(old.no,old.id,old.created); inv.date=old.date; inv.time=old.time;
       // keep payments already collected later (via Collect Due) that are not part of the edit form
       var keep=(old.pays||[]).filter(function(p){ return p.later; }); inv.pays=inv.pays.concat(keep);
@@ -10970,15 +10987,13 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     } else {
       inv=build(nextNo(),newId('_spid')); A('spInvoices').push(inv);
     }
-    inv.lines.forEach(function(l){ var p=prod(l.pid); if(p) p.stock=R2((Number(p.stock)||0)-l.qty); });
-    saveDB(); return inv;
+    spRecalc(); saveDB(); return inv;
   }
   window.spDelete=function(id){
     var inv=A('spInvoices').find(function(i){ return i.id===id; }); if(!inv) return;
     if(A('spReturns').some(function(r){ return r.invId===id; })){ toast('⚠ This invoice has returns — delete the returns first'); return; }
     if(!confirm('Delete '+inv.no+'? Stock will be restored.')) return;
-    inv.lines.forEach(function(l){ var p=prod(l.pid); if(p) p.stock=R2((Number(p.stock)||0)+l.qty); });
-    DB.spInvoices=A('spInvoices').filter(function(i){ return i.id!==id; }); saveDB(); toast('🗑 Invoice deleted — stock restored'); spRender();
+    DB.spInvoices=A('spInvoices').filter(function(i){ return i.id!==id; }); spRecalc(); saveDB(); toast('🗑 Invoice deleted — stock restored'); spRender();
   };
   window.spEdit=function(id){
     var inv=A('spInvoices').find(function(i){ return i.id===id; }); if(!inv) return;
@@ -11020,12 +11035,12 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     var o={name:name,sku:g('spp-sku').trim(),barcode:g('spp-bar').trim(),price:Number(g('spp-price'))||0,cost:Number(g('spp-cost'))||0,gst:Number(g('spp-gst'))||0,unit:g('spp-unit').trim()||'PCS',stock:Number(g('spp-stock'))||0,reorder:Number(g('spp-re'))||0};
     var dup=A('spProducts').find(function(p){ return p.id!==SP.pf && (p.name.toLowerCase()===name.toLowerCase()||(o.sku&&p.sku&&p.sku.toLowerCase()===o.sku.toLowerCase())||(o.barcode&&p.barcode&&p.barcode===o.barcode)); });
     if(dup){ toast('⚠ Same name / SKU / barcode already exists: '+dup.name); return; }
-    if(SP.pf){ var p=prod(SP.pf); if(p) Object.assign(p,o); } else A('spProducts').push(Object.assign({id:newId('_spp')},o));
-    SP.pf=null; saveDB(); toast('✅ Product saved'); spRender();
+    if(SP.pf){ var p=prod(SP.pf); if(p){ Object.assign(p,o); p.adjust=R2(o.stock+qtySold(p.id)-qtyRet(p.id)); } } else A('spProducts').push(Object.assign({id:newId('_spp')},o,{adjust:o.stock}));
+    SP.pf=null; spRecalc(); saveDB(); toast('✅ Product saved'); spRender();
   };
   window.spProdEdit=function(id){ SP.pf=id; SP.view='prod'; spRender(); };
   window.spProdDel=function(id){ var p=prod(id); if(!p) return; if(A('spInvoices').some(function(i){ return i.lines.some(function(l){ return l.pid===id; }); })){ toast('⚠ This product is used in invoices — cannot delete (set stock to 0 instead)'); return; } if(!confirm('Delete '+p.name+'?')) return; DB.spProducts=A('spProducts').filter(function(x){ return x.id!==id; }); saveDB(); spRender(); };
-  window.spAdjust=function(id){ var p=prod(id); if(!p) return; var v=prompt('Stock adjustment for '+p.name+' (current '+p.stock+')\nType +10 to add or -3 to reduce:'); if(v===null) return; var n=Number(v); if(!isFinite(n)||n===0){ toast('⚠ Enter a number like +10 or -3'); return; } if((Number(p.stock)||0)+n<0){ toast('⚠ Stock cannot go below 0'); return; } p.stock=R2((Number(p.stock)||0)+n); saveDB(); spRender(); };
+  window.spAdjust=function(id){ var p=prod(id); if(!p) return; var v=prompt('Stock adjustment for '+p.name+' (current '+p.stock+')\nType +10 to add or -3 to reduce:'); if(v===null) return; var n=Number(v); if(!isFinite(n)||n===0){ toast('⚠ Enter a number like +10 or -3'); return; } spRecalc(); if((Number(p.stock)||0)+n<0){ toast('⚠ Stock cannot go below 0'); return; } p.adjust=R2((Number(p.adjust)||0)+n); spRecalc(); saveDB(); spRender(); };
   // ---------------- due / return ----------------
   window.spCollect=function(id){
     var inv=A('spInvoices').find(function(i){ return i.id===id; }); if(!inv) return; var d=dueOf(inv); if(d<=0){ toast('Nothing due'); return; }
@@ -11042,18 +11057,17 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
       var lines=[], amount=0;
       inv.lines.forEach(function(l,i){ var q=Number(($('spr-'+i)||{}).value)||0; if(q<=0) return; var mx=R2(l.qty-(done[l.pid]||0)); if(q>mx+1e-9) throw new Error(l.name+': max '+mx); var c=lineCalc(l,inv.inter), amt=R2(c.total*q/l.qty); lines.push({pid:l.pid,name:l.name,qty:q,amount:amt}); amount=R2(amount+amt); });
       if(!lines.length) throw new Error('Enter a return qty');
-      A('spReturns').push({id:newId('_spr'),invId:id,no:'SR-'+inv.no.replace(/^[^-]*-/,'')+'-'+(A('spReturns').filter(function(r){ return r.invId===id; }).length+1),date:td(),lines:lines,amount:amount,why:val('spr-why')});
-      lines.forEach(function(l){ var p=prod(l.pid); if(p) p.stock=R2((Number(p.stock)||0)+l.qty); });
-      saveDB(); toast('✅ Return saved — stock updated'+(refundOf(inv)>0?' · refund due '+vbRs(refundOf(inv)):'')); spRender();
+      A('spReturns').push({id:newId('_spr'),created:new Date().toISOString(),invId:id,no:'SR-'+inv.no.replace(/^[^-]*-/,'')+'-'+(A('spReturns').filter(function(r){ return r.invId===id; }).length+1),date:td(),lines:lines,amount:amount,why:val('spr-why')});
+      spRecalc(); saveDB(); toast('✅ Return saved — stock updated'+(refundOf(inv)>0?' · refund due '+vbRs(refundOf(inv)):'')); spRender();
     },'💾 Save return');
   };
-  window.spDelReturn=function(rid){ var r=A('spReturns').find(function(x){ return x.id===rid; }); if(!r||!confirm('Delete return '+r.no+'? Stock will be reduced again.')) return; var bad=r.lines.find(function(l){ var p=prod(l.pid); return p&&(Number(p.stock)||0)<l.qty; }); if(bad){ toast('⚠ Not enough stock to undo the return for '+bad.name); return; } r.lines.forEach(function(l){ var p=prod(l.pid); if(p) p.stock=R2((Number(p.stock)||0)-l.qty); }); DB.spReturns=A('spReturns').filter(function(x){ return x.id!==rid; }); saveDB(); spRender(); };
+  window.spDelReturn=function(rid){ var r=A('spReturns').find(function(x){ return x.id===rid; }); if(!r||!confirm('Delete return '+r.no+'? Stock will be reduced again.')) return; var bad=r.lines.find(function(l){ var p=prod(l.pid); return p&&(Number(p.stock)||0)<l.qty; }); if(bad){ toast('⚠ Not enough stock to undo the return for '+bad.name); return; } DB.spReturns=A('spReturns').filter(function(x){ return x.id!==rid; }); spRecalc(); saveDB(); spRender(); };
   // ---------------- screens ----------------
   function inRange(d,rg){ if(rg==='all') return true; var t=td(); if(rg==='today') return d===t; if(rg==='month') return String(d).slice(0,7)===t.slice(0,7); if(rg==='year') return String(d).slice(0,4)===t.slice(0,4); return true; }
   window.spView=function(v){ SP.view=v; spRender(); };
   window.spSet=function(k,v){ SP[k]=v; spRender(); };
   window.spRender=function(){
-    var root=$('sp-root'); if(!root) return;
+    var root=$('sp-root'); if(!root) return; try{ spRecalc(); }catch(e){}
     var tabs=[['pos','🛒 New Sale'],['hist','🧾 Sales History'],['prod','📦 Products'],['due','💰 Dues']];
     var h='<div class="mini-tabs">'+tabs.map(function(t){ return '<div class="mtab'+(SP.view===t[0]?' on':'')+'" onclick="spView(\''+t[0]+'\')">'+t[1]+'</div>'; }).join('')+'</div>';
     if(SP.view==='pos') h+=posHtml(); else if(SP.view==='hist') h+=histHtml(); else if(SP.view==='prod') h+=prodHtml(); else h+=dueHtml();
@@ -11123,6 +11137,8 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   }
   var _rd=window.renderDashboard; window.renderDashboard=function(){ var r=_rd.apply(this,arguments); try{ dash(); }catch(e){ console.error(e); } return r; };
   var _swH=window.swMain; window.swMain=function(t){ var r=_swH.apply(this,arguments); if(t==='sales') spRender(); return r; };
+  var _as4=window.__afterSync; window.__afterSync=function(){ try{ spAfterSync(); }catch(e){} if(typeof _as4==='function') return _as4.apply(this,arguments); };
+  try{ spAfterSync(); }catch(e){}
 })();
 
 // ═══════════════ OFFICES: separate data per office · switch · export / import · All-offices view ═══════════════
@@ -11216,7 +11232,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   window.officeExport=function(){
     var data={vbcsOffice:1,exportedAt:new Date().toISOString(),office:DB.office||{name:curEntry().name,prefix:curEntry().prefix},summary:summary(),db:DB};
     var blob=new Blob([JSON.stringify(data)],{type:'application/json'}), a=document.createElement('a'), nm=((DB.office&&DB.office.name)||'Office').replace(/[^A-Za-z0-9]+/g,'_');
-    a.href=URL.createObjectURL(blob); a.download='OFFICE_'+nm+'_'+td()+'.vbcs-office.json'; document.body.appendChild(a); a.click(); a.remove(); toast('✅ Office file saved (Downloads) — send it to the home PC');
+    a.href=URL.createObjectURL(blob); a.download='OFFICE_'+nm+'_'+td()+'.vbcs-office.json'; document.body.appendChild(a); a.click(); a.remove(); toast('✅ Office file saved (Downloads) — send it to the Main Office PC');
   };
   window.officeImport=function(inp){
     if(!EL){ toast('⚠ Import works in the installed .exe'); return; }
@@ -11242,7 +11258,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     h+='<table class="cc-t" style="margin-top:8px"><thead><tr><th>Office</th><th>Prefix</th><th>Data folder</th><th></th></tr></thead><tbody>'+r.list.map(function(x){ return '<tr><td><b>'+E(x.name)+'</b> '+(x.id===act?'<span class="cc-tag cc-ok">OPEN NOW</span>':'')+'</td><td>'+E(x.prefix||'')+'</td><td style="font-size:11px;color:var(--mu)">'+(EL?E(dirOf(x.id)):'')+'</td><td style="white-space:nowrap">'+(x.id===act?'':'<button class="btn bt" style="padding:4px 10px" onclick="officeSwitch(\''+x.id+'\')">🔀 Switch</button> <button class="btn bo" style="padding:4px 10px" onclick="officeOpenNew(\''+x.id+'\')">🪟 New window</button> <button class="btn br" style="padding:4px 9px" onclick="officeRemove(\''+x.id+'\')">✖</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
     h+='<div class="g3" style="margin-top:10px">'+inp('of-new-name','New office name','','e.g. Valivalam Office')+inp('of-new-pre','Bill prefix (2-4 letters)','','e.g. VL')+'<div class="fl"><label>&nbsp;</label><button class="btn bg" onclick="officeAdd()">➕ Add office</button></div></div>';
     h+='<div style="margin-top:14px;font-weight:800">📝 Profile of the open office — "'+E(o.name||curEntry().name)+'" <span style="font-weight:500;color:var(--mu);font-size:12px">(bills, PDF, print-ல் இதுதான் வரும்)</span></div><div class="g3" style="margin-top:6px">'+inp('op-name','Office name (switcher)',o.name||curEntry().name)+inp('op-co','Company name on bills',o.company||COMPANY)+inp('op-pre','Bill prefix',o.prefix||'VBC')+inp('op-tag','Tagline',o.tagline===undefined?COMPANY_TAGLINE:o.tagline)+inp('op-gst','GSTIN',o.gstin===undefined?COMPANY_GSTIN:o.gstin)+inp('op-ph','Phones (comma separated)',o.phone||COMPANY_PHONE)+inp('op-a1','Address line 1',o.addr1===undefined?COMPANY_ADDR_LINE1:o.addr1)+inp('op-a2','Address line 2',o.addr2===undefined?COMPANY_ADDR_LINE2:o.addr2)+inp('op-em','Email',o.email||COMPANY_EMAIL)+'</div><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><img src="'+COMPANY_LOGO_DATAURL+'" style="height:44px;border-radius:6px"> <label class="btn bo" style="margin:0;cursor:pointer;text-transform:none">🖼 Change logo<input type="file" accept="image/*" style="display:none" onchange="officeLogo(this)"></label><button class="btn bo" onclick="officeLogoReset()">Reset logo</button><button class="btn bg" onclick="officeSaveProfile()">💾 Save profile</button></div>';
-    h+='<div class="note" style="margin-top:14px"><b>🌐 Home PC = main (host) · Office PCs = mirror (client)</b><br>1) Home PC: ஒவ்வொரு office-யும் <b>🪟 New window</b>-ல் திறந்து, அந்த window-ல் <b>Network Sync → Role = HOST</b> (port தானா வேற வேற: Main 8787, அடுத்தது 8788 …). 2) Office PC: <b>Network Sync → Role = CLIENT</b>, Host = home PC-ன் NetBird IP, அந்த office-ன் port + same PIN. 3) இனி office-ல போடற bill home-ல live-ஆ தெரியும்; home-ல போடறது office-லயும் வரும் (ரெண்டு பக்கமும் full control, auto merge). Office-wise கணக்கு = அந்த office window; மொத்த கணக்கு = <b>🏢 All Offices</b> tab.</div><div style="margin-top:16px;font-weight:800">📤 Move office data to the home PC (one-time / backup)</div><div class="note" style="margin-top:4px">Office PC: <b>Export office data</b> → file-ஐ WhatsApp / pen-drive / Drive-ல் அனுப்புங்க. Home PC: <b>Import</b> → அந்த office தனியா சேரும். (Home-ல இருக்கறது copy; office-ல தான் live data.)</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn bt" onclick="officeExport()">📤 Export this office\'s data</button><select id="of-imp-target" style="width:auto"><option value="NEW">➕ Import as a NEW office</option>'+r.list.filter(function(x){ return x.id!==act; }).map(function(x){ return '<option value="'+x.id+'">Update: '+E(x.name)+'</option>'; }).join('')+'</select><label class="btn bo" style="margin:0;cursor:pointer;text-transform:none">📥 Choose office file…<input type="file" accept=".json" style="display:none" onchange="officeImport(this)"></label></div></div>';
+    h+='<div class="note" style="margin-top:14px"><b>🌐 Main Office PC = main (host) · Branch office PCs = mirror (client)</b><br>1) Main Office PC: ஒவ்வொரு office-யும் <b>🪟 New window</b>-ல் திறந்து, அந்த window-ல் <b>Network Sync → Role = HOST</b> (port தானா வேற வேற: Main 8787, அடுத்தது 8788 …). 2) Branch office PC: <b>Network Sync → Role = CLIENT</b>, Host = Main Office PC-ன் NetBird IP, அந்த office-ன் port + same PIN. 3) இனி office-ல போடற bill Main Office-ல live-ஆ தெரியும்; Main Office-ல போடறது branch-லயும் வரும் (ரெண்டு பக்கமும் full control, auto merge). Office-wise கணக்கு = அந்த office window; மொத்த கணக்கு = <b>🏢 All Offices</b> tab.</div><div style="margin-top:16px;font-weight:800">📤 Move office data to the Main Office PC (one-time / backup)</div><div class="note" style="margin-top:4px">Branch office PC: <b>Export office data</b> → file-ஐ WhatsApp / pen-drive / Drive-ல் அனுப்புங்க. Main Office PC: <b>Import</b> → அந்த office தனியா சேரும். (Main Office-ல இருக்கறது copy; office-ல தான் live data.)</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn bt" onclick="officeExport()">📤 Export this office\'s data</button><select id="of-imp-target" style="width:auto"><option value="NEW">➕ Import as a NEW office</option>'+r.list.filter(function(x){ return x.id!==act; }).map(function(x){ return '<option value="'+x.id+'">Update: '+E(x.name)+'</option>'; }).join('')+'</select><label class="btn bo" style="margin:0;cursor:pointer;text-transform:none">📥 Choose office file…<input type="file" accept=".json" style="display:none" onchange="officeImport(this)"></label></div></div>';
     return h;
   };
   var _rs=window.renderSettings; window.renderSettings=function(){ _rs.apply(this,arguments); var root=$('set-root'); if(root){ var d=document.createElement('div'); d.innerHTML=officeCardHtml(); root.appendChild(d); } };
@@ -11263,6 +11279,47 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   window.addEventListener('load',function(){ try{ officeApply(); }catch(e){} });
   var _as3=window.__afterSync; window.__afterSync=function(){ try{ officeApply(); }catch(e){} if(typeof _as3==='function') return _as3.apply(this,arguments); };
   setTimeout(function(){ writeSummary(true); },4000);
+})();
+
+// ═══════════════ MAIN OFFICE CONTROL: choose which tabs are locked for this office (password to open) ═══════════════
+(function(){
+  var $=function(i){ return document.getElementById(i); };
+  function names(){ var t=document.querySelectorAll('.sidebar .tabs .tab'); return TAB_ORDER.map(function(id,i){ return {id:id,name:t[i]?t[i].textContent.replace(/\s+/g,' ').trim():id}; }); }
+  window.lkTabsHtml=function(){
+    var has=lkHasPassword(), sel=lkTabs(), locked=lkLocked(), card='background:#fff;border:1px solid #e3e8f4;border-radius:12px;padding:18px 20px;margin-bottom:16px;max-width:900px';
+    var h='<div style="'+card+'"><div style="font-size:16px;font-weight:800;margin-bottom:6px">🔐 Tab lock — Main Office control</div><div class="note">இந்த office-ல எந்த tab-ஐ lock பண்ணணும்னு Main Office இங்க தேர்வு பண்ணலாம். Lock ஆன tab-ஐ திறக்க <b>password</b> வேணும். <b>Main Office PC-ல இந்த office-ஐ 🪟 New window-ல திறந்து set பண்ணுங்க</b> — branch PC-க்கும் தானா sync ஆகும். Lock/Unlock பட்டன்: sidebar-ன் கீழ் இடது 🔒.</div>';
+    h+='<div style="margin:8px 0;font-weight:700">Status: '+(!has?'<span class="cc-tag cc-wn">No password yet</span>':(locked?'<span class="cc-tag cc-er">🔒 LOCKED</span>':'<span class="cc-tag cc-ok">🔓 Unlocked</span>'))+' <button class="btn bo" style="padding:4px 10px;margin-left:8px" onclick="lkClick()">'+(has?(locked?'🔓 Unlock…':'🔒 Lock now'):'🔑 Set lock password')+'</button></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:8px 0">'+names().map(function(t){ return '<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border:1px solid var(--bd);border-radius:8px;padding:6px 9px;cursor:pointer"><input type="checkbox" class="lkt-cb" value="'+t.id+'" style="width:auto" '+(sel.indexOf(t.id)>=0?'checked':'')+'> '+esc(t.name)+'</label>'; }).join('')+'</div>';
+    h+='<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'+(has?'<div class="fl" style="max-width:240px"><label>Lock password (to save)</label><input id="lkt-pw" type="password" autocomplete="off"></div>':'')+'<button class="btn bg" onclick="lkTabsSave()">💾 Save locked tabs</button><button class="btn bo" onclick="lkTabsPreset(\'money\')">💰 Money tabs preset</button></div><div style="font-size:11px;color:var(--mu);margin-top:6px">⚠ <b>⚙️ Settings</b> tab-ஐயும் lock பண்ணுங்க — இல்லன்னா இந்த selection-ஐ யாரும் மாத்திடலாம்.</div></div>';
+    return h;
+  };
+  window.lkTabsPreset=function(k){ var m={money:['dashboard','clients','sales','offices','custstock','prices','expenses','income','payroll','reports','backup','settings']}[k]||[]; [].forEach.call(document.querySelectorAll('.lkt-cb'),function(c){ c.checked=m.indexOf(c.value)>=0; }); };
+  window.lkTabsSave=function(){
+    if(!lkHasPassword()){ toast('⚠ முதல்ல lock password set பண்ணுங்க (🔑 button)'); return; }
+    var pw=($('lkt-pw')||{}).value||''; if(!lkVerify(pw)){ toast('⚠ Password தப்பு'); return; }
+    var arr=[].filter.call(document.querySelectorAll('.lkt-cb'),function(c){ return c.checked; }).map(function(c){ return c.value; });
+    if(arr.indexOf('settings')<0 && !confirm('⚙️ Settings tab lock ஆகாது — யாரும் இந்த selection-ஐ மாத்தலாம்.\nContinue?')) return;
+    DB.adminLock.tabs=arr; saveDB(); try{ auditLog('LOCK_TABS','locked tabs: '+arr.join(','),''); }catch(e){} try{ lkApply(); }catch(e){} toast('✅ Locked tabs saved ('+arr.length+')'); renderSettings();
+  };
+  var _rs2=window.renderSettings; window.renderSettings=function(){ _rs2.apply(this,arguments); var root=$('set-root'); if(root){ var d=document.createElement('div'); d.innerHTML=lkTabsHtml(); root.insertBefore(d,root.children[1]||null); } };
+})();
+
+// ═══════════════ DATA CHECK: problems that can appear when two PCs worked at the same moment (shown in the 🔔 bell) ═══════════════
+(function(){
+  function E(x){ return esc(x); }
+  window.dataIssues=function(){
+    var out=[];
+    try{ (DB.sales||[]).forEach(function(s){ var o=billOutstanding(s.bill_no); if(!o) return;
+      Object.keys(o.map).forEach(function(k){ var m=o.map[k]; if(m.returned>m.dispatched+1e-9){ var last=(DB.returns||[]).filter(function(r){ return r.original_bill_no===s.bill_no; }).sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); })[0];
+        out.push({kind:'ISSUE',key:'OR:'+s.bill_no+':'+k,title:'Over-returned — '+s.bill_no+' ('+s.customer+')',msg:m.name+': dispatched '+m.dispatched+', returned '+m.returned+' — two PCs entered the same return? Edit / delete the extra return bill.',fix:last?"edEditReturn('"+last.return_bill_no+"')":'',fixLabel:last?'✏ Open return '+last.return_bill_no:''}); } }); }); }catch(e){}
+    try{ (DB.sites||[]).forEach(function(st){ var t=computeSiteTotals(st); Object.keys(t.byProduct).forEach(function(k){ var p=t.byProduct[k]; if(p.returned>p.dispatched+1e-9) out.push({kind:'ISSUE',key:'SR:'+st.id+':'+k,title:'Over-returned — '+st.site_no+' ('+st.customer+')',msg:p.name+': out '+p.dispatched+', returned '+p.returned+' — check the site IN bills.',fix:"swMain('sites');openSite("+JSON.stringify(st.id)+")",fixLabel:'Open site'}); }); }); }catch(e){}
+    try{ (DB.spProducts||[]).forEach(function(p){ if((Number(p.stock)||0)<0) out.push({kind:'ISSUE',key:'SS:'+p.id,title:'Sales stock below 0 — '+p.name,msg:'Stock is '+p.stock+' — two PCs sold the last pieces. Add stock (± in Products) or edit an invoice.',fix:"swMain('sales');spView('prod')",fixLabel:'Open Products'}); }); }catch(e){}
+    try{ var seen={}; (DB.sales||[]).map(function(x){ return x.bill_no; }).concat((DB.returns||[]).map(function(x){ return x.return_bill_no; })).forEach(function(n){ if(seen[n]) out.push({kind:'ISSUE',key:'DN:'+n,title:'Duplicate bill number '+n,msg:'The same bill number is used twice.',fix:'',fixLabel:''}); seen[n]=1; }); }catch(e){}
+    return out;
+  };
+  window.issueHTML=function(p){ return '<div class="alert-item od" style="border-left:4px solid #dc2626"><div style="font-weight:800">⚠ '+E(p.title)+'</div><div style="font-size:12.5px">'+E(p.msg)+'</div>'+(p.fix?'<button class="btn bo" style="margin-top:6px;padding:4px 10px;font-size:11px" onclick="'+E(p.fix)+';try{toggleAlertPanel&&0}catch(e){}">'+E(p.fixLabel||'Open')+'</button>':'')+'</div>'; };
+  var _cd2=window.computeDueAlerts; window.computeDueAlerts=function(){ var o=_cd2().concat(dataIssues().map(function(i){ return {kind:'ISSUE',billNo:i.title,customer:'',phone:'',inDate:'',pendingQty:0,daysLeft:-9999,title:i.title,msg:i.msg,fix:i.fix,fixLabel:i.fixLabel}; })); o.sort(function(a,b){ return a.daysLeft-b.daysLeft; }); return o; };
+  var _as5=window.__afterSync; window.__afterSync=function(){ var r=(typeof _as5==='function')?_as5.apply(this,arguments):undefined; try{ var n=dataIssues().length; if(n){ toast('⚠ Sync check: '+n+' item(s) need your attention — open the 🔔 bell',9000); refreshAlerts(); } }catch(e){} return r; };
 })();
 })();
 </script>

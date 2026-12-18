@@ -1,3 +1,9 @@
+# Bug-fix round: sync / stock / bills (Dec 2026)
+- Sales stock is now derived from invoices and returns (opening + adjustments - sold + returned) and ids are globally unique, so two PCs selling at the same time never mismatch. Duplicate invoice / return numbers made on two PCs are renumbered after a sync.
+- New Data check in the bell: over-returned bills / sites, sales stock below 0, duplicate bill numbers (shown after every sync merge).
+- Main Office tab lock: Settings -> Tab lock: choose which tabs are locked for an office; password to open. Syncs to the branch PC.
+- New tests: tests/fuzz_power.js (Power Tools hourly, Collect Items, deletes, Sales).
+
 # Offices + Home mirror (Dec 2026)
 - Office profiles (Settings -> Offices): own data folder, backup, company details, logo, bill prefix. Several offices in one app; switch or open in a NEW window (home PC can run every office at once).
 - Home = HOST, office PCs = CLIENT via Network Sync (NetBird): live two-way mirror with merge. Each office has its own default sync port (Main 8787, next 8788 ...).
