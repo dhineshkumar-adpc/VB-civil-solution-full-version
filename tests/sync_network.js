@@ -1,6 +1,6 @@
 // End-to-end: real host + client sync code (Electron APIs faked), offline bills -> online merge, restart while offline.
 const path=require('path'),http=require('http'); const { chromium } = require('playwright');
-const FILE='file://'+path.join(__dirname,'..','index.html');
+const FILE='file://'+require('./_html.js').file;
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,900))); };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SHIM=(role,port,files,pending)=>`(function(){

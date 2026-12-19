@@ -65,7 +65,8 @@ function resolveDataDir() {
   return chosen;
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
 let win, dataDir;
 
 // ── WhatsApp share: save the bill PDF, put it on the clipboard, open WhatsApp Desktop on that customer's chat ──
@@ -190,13 +191,14 @@ ipcMain.handle('vbcs-open-folder', async (e, which) => { try { return await shel
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 app.whenReady().then(() => {
+  if (!gotLock) return;   // second copy: do nothing (no folder dialog, no second window)
   dataDir = resolveDataDir();
   if (!dataDir) { app.exit(0); return; }
   // Office profiles: the open office lives in <data folder>\Offices\<id> (the main office stays in the data folder itself)
   let officeDir = dataDir;
   if (officeId !== 'main') { officeDir = path.join(dataDir, 'Offices', officeId); try { fs.mkdirSync(officeDir, { recursive: true }); } catch (e) { officeDir = dataDir; officeId = 'main'; } }
   process.env.VBCS_ROOT_DIR = dataDir; process.env.VBCS_OFFICE = officeId; process.env.VBCS_CFG_DIR = cfgDir; process.env.VBCS_OFFICE_IDX = String(officeIdx); process.env.VBCS_OFFICE_NAME = officeName;
-  process.env.VBCS_DATA_DIR = officeDir;   // read by index.html - must be set before the window is created
+  process.env.VBCS_CFG_DIR = cfgDir; process.env.VBCS_DATA_DIR = officeDir;   // read by index.html - must be set before the window is created
 
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
@@ -206,7 +208,7 @@ app.whenReady().then(() => {
   });
   // Ctrl+Shift+D = open the folder where the database is saved
   win.webContents.on('before-input-event', (e, i) => {
-    if (i.type === 'keyDown' && i.control && i.shift && i.key.toLowerCase() === 'd') { shell.openPath(dataDir); e.preventDefault(); }
+    if (i.type === 'keyDown' && i.control && i.shift && i.key.toLowerCase() === 'd') { shell.openPath(process.env.VBCS_DATA_DIR || dataDir); e.preventDefault(); }
   });
   win.maximize(); win.loadFile(path.join(__dirname, 'index.html'));
   // Unsynced network changes make the page ask "leave?" — without this the window would simply refuse to close.

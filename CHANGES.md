@@ -1,3 +1,21 @@
+# Full function check (Dec 2026)
+- Clicked every button / dropdown on all 23 tabs with sample data: 1 crash found and fixed (Network Sync > Disconnect, and NetBird helpers, crashed when the app runs without Electron).
+- Fed every api* function with bad input (negative / zero / text quantities, duplicate bill number, unknown bill, null). Fixed: a return with a negative quantity or for an unknown bill was accepted and corrupted stock; duplicate bill numbers were accepted; negative price / advance were saved; apiAddOrder/apiAddReturn/apiCreateSite/apiSettlePayment crashed on null; Excel stock upload accepted negative numbers.
+- New test: tests/api_hardening.js (12 checks).
+
+# License activation + Copyright tab (Dec 2026)
+- One fixed license key per customer software (no generator). The program starts only after the key is entered ONCE; it is then saved permanently (AppData\VB Civil Solution\license.vbcs, the data folder and app storage), so it is never asked again - also after updates, restarts and re-installs. On every other PC (multi-device) the same key is entered once.
+- index.html stores only a salted PBKDF2 hash of the key (never the key itself). To change the key: put the new hash between /*VBCS_KEYHASH*/ and /*END_KEYHASH*/ (hash = PBKDF2-SHA256 of the 16 letters/digits without dashes, salt 'VBCS-LICENSE-v3', 200000 iterations, hex).
+- Copyright tab is now always the LAST tab (Lock and Network Sync tabs used to appear after it), with animations and a Software License box (LICENSED badge, licensed to, activation date).
+- New test: tests/license.js (21 checks). All other tests run on a private copy of index.html with the license screen switched off (tests/_html.js).
+
+# Deep bug check (Dec 2026)
+- Settle Now on an open bill: a payment bigger than the current estimate now asks 'Continue?' first, so a typo (extra zero) is not saved silently. Extra is still kept as advance and deducted on the Return bill.
+- Return bill without a date no longer stores a UTC timestamp (could show the previous day before 5:30 AM IST); it uses today's local date.
+- Employee record: removed duplicate created_at key.
+- main.js: a second copy of the app no longer shows the data-folder dialog before quitting; Ctrl+Shift+D opens the folder of the office that is open.
+- Tests: all tests/*.js now find index.html relative to the repo (they pointed to an old kavi folder); e2e overpayment check updated to the Return bill rule. 21 test files, 0 failures.
+
 # Sales scan / lock / backup fixes (Dec 2026)
 - Sales scan: one scan = qty 1 (the auto-add timer and the scanner's Enter both added the product). Scan box stays focused, so no click is needed before every scan.
 - Sales scan: unknown barcode no longer stays in the box (the next scan was glued to it and never matched); shows 'Product not found'.

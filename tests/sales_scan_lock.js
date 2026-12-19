@@ -1,5 +1,5 @@
 // Sales scan (no double add), Lock tab / lock button, Sales History lock, Excel sales sheets.  Run: node tests/sales_scan_lock.js
-const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+path.join(__dirname,'..','index.html');
+const path=require('path'); const { chromium } = require('playwright'); const FILE='file://'+require('./_html.js').file;
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,500))); };
 const cartQty=()=>{ const rows=[...document.querySelectorAll('#sp-root table.cc-t tbody tr')].filter(r=>/Cement/.test(r.textContent)); if(!rows.length) return 0; const i=rows[0].querySelector('input[type=number]'); return i?Number(i.value):-1; };
 (async()=>{

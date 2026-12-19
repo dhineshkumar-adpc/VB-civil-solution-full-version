@@ -24,7 +24,7 @@ let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'
  Object.defineProperty(process,'platform',{value:realPlat});
  // ── screen ──
  const b=await chromium.launch(); const p=await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
- await p.goto('file://'+path.join(__dirname,'..','index.html')); await p.waitForTimeout(900);
+ await p.goto('file://'+require('./_html.js').file); await p.waitForTimeout(900);
  await p.evaluate(()=>{ localStorage.removeItem('vbcs_wa_auto'); DB=freshDB(); window.calls=[]; window.copied=true;
   window.require=m=>({ipcRenderer:{on(){},invoke:(ch,a)=>{ calls.push({ch,auto:a&&a.auto,size:a&&a.data&&a.data.length,at:Date.now()}); return Promise.resolve(ch==='vbcs-wa-share'?{file:'C:\\x\\a.pdf',copied:window.copied,opened:'desktop',auto:!!a.auto}:true); }}});
   window.mk=n=>{ const items=ALL_PRODUCTS.slice(0,n).map(x=>({name:x.name,qty:1,price:5,group:x.group})); const bn=newBN(); apiAddOrder({billNo:bn,customer:'Ravi',phone:'9000000001',address:'a',outDate:td(),inDate:td(),days:1,months:1,items,total:5*n,loading:0,advance:0,balance:5*n,sheetType:'MAIN'}); return bn; }; });

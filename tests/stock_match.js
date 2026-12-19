@@ -1,6 +1,6 @@
 // Bills must always agree with the Stock tab.  Run: node tests/stock_match.js [path/to/index.html]
 const path=require('path'); const { chromium } = require('playwright');
-const FILE='file://'+(process.argv[2]?path.resolve(process.argv[2]):path.join(__dirname,'..','index.html'));
+const FILE='file://'+(process.argv[2]?path.resolve(process.argv[2]):require('./_html.js').file);
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,500))); };
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
 await p.goto(FILE);await p.waitForTimeout(900);

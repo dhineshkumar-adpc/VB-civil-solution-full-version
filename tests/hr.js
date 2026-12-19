@@ -4,7 +4,7 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 (async()=>{
   const b=await chromium.launch(); const ctx=await b.newContext({viewport:{width:1366,height:860},acceptDownloads:true}); const p=await ctx.newPage();
   const errs=[]; p.on('pageerror',e=>errs.push('PE '+e.message)); p.on('console',m=>{if(m.type()==='error')errs.push('CE '+m.text())}); p.on('dialog',d=>d.accept());
-  await p.goto('file:///home/claude/work/kavi-final-software-date-24-11-2026-main/index.html'); await p.waitForTimeout(900);
+  await p.goto('file://'+require('./_html.js').file); await p.waitForTimeout(900);
   const ev=(f,a)=>p.evaluate(f,a);
   const month=await ev(()=>td().slice(0,7));
   console.log('1. Add employee with salary settings + document');

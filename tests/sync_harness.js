@@ -8,7 +8,7 @@ function node(loader,o){
   const log=[]; const alerts=[]; let confirmAns=o.confirm===undefined?true:o.confirm;
   const el=()=>({style:{},classList:{toggle(){},add(){},remove(){}},addEventListener(){},appendChild(){},insertBefore(){},setAttribute(){},parentNode:{removeChild(){},insertBefore(){}},textContent:'',innerHTML:''});
   const nbStatus={innerHTML:'',style:{}}; const httpReal=require('http'); const httpW=o.putDelay?Object.assign({},httpReal,{createServer:(h)=>httpReal.createServer((q,r)=>{ if(q.method==='PUT'){ const e=r.end.bind(r); r.end=(...a)=>setTimeout(()=>e(...a),o.putDelay); } h(q,r); })}):httpReal;
-  const win={addEventListener:(e,f)=>{(handlers[e]=handlers[e]||[]).push(f)},removeEventListener(){},dispatchEvent(){}};
+  const win={addEventListener:(e,f)=>{(handlers[e]=handlers[e]||[]).push(f)},removeEventListener(){},dispatchEvent(){},__licenseGate:()=>Promise.resolve()};
   const doc={readyState:'loading',getElementById:(i)=>i==='nb-status'?nbStatus:null,querySelector:()=>null,querySelectorAll:(q)=>/vbcs-app/.test(q)?[{textContent:''}]:[],addEventListener(){},createElement:()=>el(),body:Object.assign(el(),{appendChild(){ if(!win.DB) win.DB=win.__VBCS.remote||mkDB(0); }})};
   const fakeCP={execFile:(f,a,op,cb)=>{ setImmediate(()=>cb(null,JSON.stringify({management:{connected:true},netbirdIp:'100.64.0.1/16',peers:{connected:1,details:[]}}),'')); }};
   const ctx={window:win,document:doc,localStorage:{getItem:k=>ls[k]??null,setItem:(k,v)=>{ls[k]=String(v)},removeItem:k=>{delete ls[k]}},

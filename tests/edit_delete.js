@@ -1,7 +1,7 @@
 // Edit / Delete bills test — node tests/edit_delete.js [path/to/index.html]
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
-const URL = 'file://' + (process.argv[2] || path.resolve(__dirname, '../index.html'));
+const URL = 'file://' + (process.argv[2] || require('./_html.js').file);
 let fails = 0, passes = 0;
 function ok(c, m) { if (c) { passes++; console.log('  ✓', m); } else { fails++; console.log('  ✗ FAIL:', m); } }
 (async () => {

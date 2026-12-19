@@ -1,6 +1,6 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 (async()=>{ const b=await chromium.launch(); const p=await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
- await p.goto('file://'+(process.argv[2]||require('path').join(__dirname,'..','index.html'))); await p.waitForTimeout(800);
+ await p.goto('file://'+(process.argv[2]||require('./_html.js').file)); await p.waitForTimeout(800);
  const r=await p.evaluate(()=>{ var o={};
    // 1. old backup without the new collections -> every new screen must still work
    var old={invMain:DB.invMain,invSub:DB.invSub,sales:[{id:1,bill_no:'VBC-000007',customer:'Old',phone:'9000000000',address:'',out_date:'2026-01-01',in_date:'2026-01-05',days:5,months:1,total:500,loading:0,advance:0,balance:500,status:'PENDING',created_at:'2026-01-01T00:00:00Z',items:[{product:'Span',qty:2,price:5,group_type:'MAIN',amount:50}]}],returns:[],_sid:2,_rid:1};

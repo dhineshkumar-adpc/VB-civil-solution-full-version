@@ -1,5 +1,5 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const URL='file://'+(process.argv[2]||'/home/claude/work/kavi-final-software-date-24-11-2026-main/index.html');
+const URL='file://'+(process.argv[2]||require('./_html.js').file);
 let fails=0, passes=0;
 function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; console.log('  ✗ FAIL:',m);} }
 (async()=>{
@@ -76,7 +76,7 @@ function ok(c,m){ if(c){passes++; console.log('  ✓',m);} else {fails++; consol
   console.log('   pending:',pend.join(' | '));
   ok(pend.some(x=>x.startsWith('VBC-000001')),'bill 1 is pending');
   ok((await p.$$eval('#pending-grid button',b=>b.filter(x=>x.textContent.includes('Settle Now')).length))===1,'Settle Now only on the return-due card; dispatch card has View Bill only');
-  const bad=await ev(()=>apiSettlePayment({billNo:'VBC-000001',payAmount:99999999,type:'DISPATCH'}));
+  const bad=await ev(()=>apiSettlePayment({billNo:'VBC-000003',payAmount:99999999,type:'RETURN'}));
   ok(bad.status==='error','overpayment rejected');
   await p.click('#pending-grid button:has-text("Settle Now")'); await p.waitForTimeout(150);
   await p.selectOption('#sm-method','UPI'); await p.fill('#sm-amt','100'); await p.click('#sm-confirm-btn'); await p.waitForTimeout(1600);

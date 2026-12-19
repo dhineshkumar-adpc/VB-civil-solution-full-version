@@ -1,6 +1,6 @@
 // Feet column, Box 10AM-4PM rule, Admin lock.  Run: node tests/feet_box_lock.js
 const path=require('path'); const { chromium } = require('playwright');
-const FILE='file://'+path.join(__dirname,'..','index.html');
+const FILE='file://'+require('./_html.js').file;
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,600))); };
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
 await p.goto(FILE);await p.waitForTimeout(900);

@@ -2,7 +2,7 @@
 const { chromium } = require(process.env.PW_PATH || '/home/claude/t/node_modules/playwright');
 (async()=>{
   const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1300,height:900}}); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
-  await p.goto('file://'+(process.argv[2]||'/home/claude/work/kavi-final-software-date-24-11-2026-main/index.html')); await p.waitForTimeout(900);
+  await p.goto('file://'+(process.argv[2]||require('./_html.js').file)); await p.waitForTimeout(900);
   const res=await p.evaluate((seeds)=>{
     var out=[];
     seeds.forEach(function(seed){

@@ -1,6 +1,6 @@
 const path=require('path');const {chromium}=require('playwright');let f=0;const ok=(n,c,d)=>{if(!c)f++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(d).slice(0,400)));};
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
-await p.goto('file://'+path.join(__dirname,'..','index.html'));await p.waitForTimeout(900);
+await p.goto('file://'+require('./_html.js').file);await p.waitForTimeout(900);
 const r=await p.evaluate(()=>{ DB=freshDB(); DB.invMain.forEach(x=>x.total_stock=100); DB.invSub.forEach(x=>x.total_stock=100); const m=DB.invMain[0].product, s=DB.invSub[0].product;
  const bn=newBN(); apiAddOrder({billNo:bn,customer:'Z',phone:'9000000001',address:'',outDate:'2026-12-02',inDate:'2026-12-04',days:3,months:1,items:[{name:m,qty:4,price:5,monthPrice:0,calcType:'daily',group:'MAIN'},{name:s,qty:6,price:5,monthPrice:0,calcType:'daily',group:'SUB'}],total:0,balance:0});
  swMain('custstock'); const out={}; const view=v=>{ document.getElementById('cs-view').value=v; document.getElementById('cs-inv').value=''; csRender(); };

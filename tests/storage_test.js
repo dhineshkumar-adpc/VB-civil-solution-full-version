@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),zlib=require('zlib');
-const html=fs.readFileSync('/home/claude/work/kavi-final-software-date-24-11-2026-main/index.html','utf8');
+const html=fs.readFileSync(require('./_html.js').file,'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const loader=scripts.find(s=>s.includes('window.__VBCS='));
 let pass=0,fail=0; const ok=(c,m)=>{ c?pass++:fail++; console.log(c?'  ✓':'  ✗ FAIL:',m); };
@@ -7,7 +7,7 @@ function mkDB(n){ return {invMain:[{id:1,product:'A',total_stock:10,in_qty:0,out
 function boot(dir, preDB){
   const handlers={}; const ls={}; 
   const el=()=>({style:{},classList:{toggle(){},add(){},remove(){}},addEventListener(){},appendChild(){},insertBefore(){},setAttribute(){},parentNode:{removeChild(){},insertBefore(){}},textContent:'',innerHTML:''});
-  const win={addEventListener:(e,f)=>{(handlers[e]=handlers[e]||[]).push(f)},removeEventListener(){},dispatchEvent(){},DB:preDB};
+  const win={addEventListener:(e,f)=>{(handlers[e]=handlers[e]||[]).push(f)},removeEventListener(){},dispatchEvent(){},DB:preDB,__licenseGate:()=>Promise.resolve()};
   const doc={readyState:'loading',getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},createElement:()=>el(),body:el()};
   const ctx={window:win,document:doc,localStorage:{getItem:k=>ls[k]??null,setItem:(k,v)=>{ls[k]=v},removeItem:k=>{delete ls[k]}},
     require:(m)=>m==='electron'?{shell:{openExternal(){}}}:require(m),process:{env:{VBCS_DATA_DIR:dir},execPath:'/x/y.exe',getSystemVersion:()=>'10.0.0',platform:'win32'},

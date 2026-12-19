@@ -1520,6 +1520,100 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   if(!(window.XLSX && window.XLSX.utils) && typeof module!=='undefined' && module.exports && module.exports.utils){ window.XLSX = module.exports; }
 }catch(e){ console.error('XLSX shim failed',e); } })();
 </script>
+<script id="vbcs-license">
+/* ───────── LICENSE GATE: the program starts only after the license key is entered ONCE (offline, permanent) ─────────
+   Only a one-way PBKDF2 hash of the key is stored here, never the key itself. */
+(function(){
+  var KEYHASH=/*VBCS_KEYHASH*/'18e60fd4382c87b6d4a33b64962d2c9e5fddcf2bdbbaee29c183d73deeb1f42f'/*END_KEYHASH*/;
+  var SALT='VBCS-LICENSE-v3', ITER=200000, LICENSEE='VB Civil Solution';
+  var TEST_BYPASS=/*VBCS_TEST_BYPASS*/false;
+  var LS='vbcs_license_v3', FILE='license.vbcs';
+  var CONTACT={owner:'Dhineshkumar Adpc Murugan Trader',phone:'+91 95852 98480',email:'dhineshkumaradpc@gmail.com',web:'www.adpc.shop'};
+  var N=null; try{ if(typeof require==='function'){ N={fs:require('fs'),path:require('path')}; } }catch(e){ N=null; }
+  function clean(raw){ var c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,''); return c.length===16?c:null; }
+  function fmt(c){ return c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8,12)+'-'+c.slice(12,16); }
+  function toHex(buf){ var b=new Uint8Array(buf),s=''; for(var i=0;i<b.length;i++) s+=('0'+b[i].toString(16)).slice(-2); return s; }
+  function verifyKey(raw){
+    return new Promise(function(res){
+      try{
+        var c=clean(raw); if(!c) return res(null);
+        if(!window.crypto||!window.crypto.subtle) return res({nocrypto:true});
+        var enc=new TextEncoder();
+        window.crypto.subtle.importKey('raw',enc.encode(c),'PBKDF2',false,['deriveBits']).then(function(k){
+          return window.crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(SALT),iterations:ITER,hash:'SHA-256'},k,256);
+        }).then(function(bits){
+          if(toHex(bits)!==KEYHASH) return res(null);
+          res({p:{n:LICENSEE},key:fmt(c)});
+        }).catch(function(){ res(null); });
+      }catch(e){ res(null); }
+    });
+  }
+  function paths(){ var r=[]; if(!N) return r; try{ var cfg=process.env.VBCS_CFG_DIR||(process.env.APPDATA?N.path.join(process.env.APPDATA,'VB Civil Solution'):''); if(cfg) r.push(N.path.join(cfg,FILE)); if(process.env.VBCS_DATA_DIR) r.push(N.path.join(process.env.VBCS_DATA_DIR,FILE)); }catch(e){} return r; }
+  function stored(){ var out=[]; paths().forEach(function(f){ try{ if(N.fs.existsSync(f)) out.push(N.fs.readFileSync(f,'utf8').trim()); }catch(e){} }); try{ var l=localStorage.getItem(LS); if(l) out.push(l); }catch(e){} return out; }
+  function save(rec){ paths().forEach(function(f){ try{ N.fs.mkdirSync(N.path.dirname(f),{recursive:true}); N.fs.writeFileSync(f,rec,'utf8'); }catch(e){} }); try{ localStorage.setItem(LS,rec); }catch(e){} }
+  function stamp(){ var d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+  function check(){
+    var c=stored(), i=0;
+    return new Promise(function(res){
+      (function next(){ if(i>=c.length) return res(null);
+        var s=c[i++], rec=null; if(s.charAt(0)==='{'){ try{ rec=JSON.parse(s); }catch(e){ rec=null; } }
+        verifyKey(rec?rec.k:s).then(function(v){ if(v&&v.p){ v.p.a=rec&&rec.a?rec.a:''; v.rec=rec?s:null; return res(v); } next(); }); })();
+    });
+  }
+  function accept(v,fresh){ if(fresh){ v.p.a=stamp(); v.rec=JSON.stringify({v:3,k:v.key,a:v.p.a}); } window.__LIC={ok:true,p:v.p}; if(v.rec) save(v.rec); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  function overlay(resolve){
+    var id='lic-gate', css='#'+id+'{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(135deg,#0f172a,#1e3a8a);display:flex;align-items:center;justify-content:center;font-family:Segoe UI,Arial,sans-serif;padding:16px}'+
+      '#'+id+' .lg{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:26px 28px;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:licIn .5s ease both}'+
+      '@keyframes licIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}'+
+      '#'+id+' h2{margin:0 0 4px;font-size:22px;color:#1e3a8a}#'+id+' .sub{color:#64748b;font-size:13px;margin-bottom:16px}'+
+      '#'+id+' label{display:block;font-size:12px;font-weight:700;color:#475569;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}'+
+      '#'+id+' input{width:100%;box-sizing:border-box;border:2px solid #cbd5e1;border-radius:10px;padding:12px;font:700 20px Consolas,monospace;letter-spacing:2px;text-align:center}#'+id+' input:focus{outline:none;border-color:#2563eb}'+
+      '#'+id+' button{border:0;border-radius:9px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer}'+
+      '#'+id+' .go{background:#2563eb;color:#fff;flex:1}#'+id+' .go:disabled{opacity:.6}#'+id+' .sec{background:#e2e8f0;color:#334155}'+
+      '#'+id+' .err{color:#b91c1c;font-size:13px;font-weight:700;min-height:18px;margin-top:8px}#'+id+' .ct{margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12.5px;color:#475569;line-height:1.6}';
+    var d=document.createElement('div'); d.id=id;
+    d.innerHTML='<style>'+css+'</style><div class="lg"><h2>🔐 Activate VB Civil Solution</h2><div class="sub">Enter the license key given by the software publisher. This is needed <b>only once</b> — after activation the software opens directly every time.</div>'+
+      '<label>License key</label><input id="lic-key" spellcheck="false" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="40">'+
+      '<div class="err" id="lic-err"></div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="go" id="lic-go">✅ Activate</button>'+(N?'<button class="sec" id="lic-exit">Exit</button>':'')+'</div>'+
+      '<div class="ct"><b>'+esc(CONTACT.owner)+'</b><br>📞 '+esc(CONTACT.phone)+' &nbsp;·&nbsp; ✉ '+esc(CONTACT.email)+' &nbsp;·&nbsp; 🌐 '+esc(CONTACT.web)+'</div></div>';
+    (document.body||document.documentElement).appendChild(d);
+    var ta=d.querySelector('#lic-key'), go=d.querySelector('#lic-go'), er=d.querySelector('#lic-err'), done=false;
+    function fail(t){ er.textContent=t; go.disabled=false; go.textContent='✅ Activate'; }
+    function run(){
+      if(done) return; var raw=ta.value.trim(); if(!raw) return fail('Please enter the license key.');
+      go.disabled=true; go.textContent='Checking…'; er.textContent='';
+      verifyKey(raw).then(function(v){
+        if(v&&v.nocrypto) return fail('This browser cannot verify licenses. Please use the installed VB Civil Solution program.');
+        if(!v||!v.p) return fail('Invalid license key. Please check it and try again.');
+        done=true; accept(v,true); clearInterval(guard); d.style.transition='opacity .4s'; d.style.opacity='0';
+        setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); },420); resolve();
+      });
+    }
+    ta.addEventListener('input',function(){ var c=ta.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16), o=c.replace(/(.{4})(?=.)/g,'$1-'); if(o!==ta.value) ta.value=o; });
+    ta.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); run(); } });
+    go.onclick=run;
+    var ex=d.querySelector('#lic-exit'); if(ex) ex.onclick=function(){ window.close(); };
+    setTimeout(function(){ try{ ta.focus(); }catch(e){} },80);
+    // keep the screen on top while the program is not activated (cannot be dismissed)
+    var guard=setInterval(function(){ if(done) return; if(!document.getElementById(id)) (document.body||document.documentElement).appendChild(d); },700);
+  }
+
+  window.__licenseGate=function(){
+    return new Promise(function(resolve){
+      if(TEST_BYPASS){ window.__LIC={ok:true,p:{n:'(test build)',a:'2026-01-01'}}; return resolve(); }
+      check().then(function(v){
+        if(v){ accept(v,false); return resolve(); }
+        var go=function(){ overlay(resolve); };
+        if(document.body) go(); else document.addEventListener('DOMContentLoaded',go);
+      });
+    });
+  };
+})();
+</script>
+
 <script type="text/vbcs-app">
 'use strict';
 var COMPANY = 'VB Civil Solution';
@@ -2181,6 +2275,8 @@ function apiGetPending(){
 }
 
 function apiAddOrder(data){
+  data = data||{};
+  if(data.billNo && DB.sales.some(function(s){ return s.bill_no===data.billNo; })) return {status:'error', message:'Bill number '+data.billNo+' already exists'};
   var items = data.items||[];
   // Defense-in-depth stock clamp (mirrors apiAddSiteOut) — the UI already
   // limits quantity to available stock, but re-checking here means a bad
@@ -2192,7 +2288,8 @@ function apiAddOrder(data){
     var avail = s ? s.available : (Number(it.qty)||0);
     var k=(it.name||'').trim().toLowerCase(); asked[k]=(asked[k]||0)+(Number(it.qty)||0);
     if(asked[k]>avail) short.push(it.name+' (only '+avail+' in stock)');
-    return Object.assign({}, it, { amount: calcItemAmount(Number(it.qty)||0, Number(data.days)||1, Number(it.price)||0, Number(it.monthPrice)||0, ctNorm(it.calcType), it.hours) });
+    var pr=Math.max(0,Number(it.price)||0), mp=Math.max(0,Number(it.monthPrice)||0);
+    return Object.assign({}, it, { price: pr, monthPrice: mp, amount: calcItemAmount(Number(it.qty)||0, Number(data.days)||1, pr, mp, ctNorm(it.calcType), it.hours) });
   });
   if(short.length) return {status:'error', message:'Not enough stock: '+short.join(', ')};
   if(!items.length) return {status:'error', message:'No items on this bill'};
@@ -2200,7 +2297,7 @@ function apiAddOrder(data){
     show: vbNewShow(), id: DB._sid++, bill_no:data.billNo, customer:data.customer, phone:data.phone, address:data.address||'',
     sheet_type:data.sheetType||'MAIN', out_date:data.outDate||'', out_time:String(data.outTime||''), in_time:String(data.inTime||''), in_date:data.inDate||'',
     days:Number(data.days)||0, months:Number(data.months)||0,
-    advance:Number(data.advance)||0, balance:Number(data.balance)||0, total:Number(data.total)||0, loading:Math.max(0,Number(data.loading)||0),
+    advance:Math.max(0,Number(data.advance)||0), balance:Number(data.balance)||0, total:Number(data.total)||0, loading:Math.max(0,Number(data.loading)||0),
     discount:Math.max(0,Number(data.discount)||0), extra:Math.max(0,Number(data.extra)||0), extra_note:String(data.extraNote||'').trim(), less:Math.max(0,Number(data.less)||0), extra2:Math.max(0,Number(data.extra2)||0), extra2_note:String(data.extra2Note||'').trim(), vrent:Math.max(0,Number(data.vrent)||0), vrent_contact:String(data.vrentContact||''), vrent_show:data.vrentShow!==false, prev_pending:Math.max(0,Math.round(Number(data.prevPending)||0)), prev_pending_mode:String(data.prevPendingMode||''),
     status: Number(data.balance)>0 ? 'PENDING' : 'PAID',
     created_at: new Date().toISOString(),
@@ -2213,7 +2310,10 @@ function apiAddOrder(data){
   return {status:'ok', billNo:data.billNo};
 }
 function apiAddReturn(data){
-  var items = data.items||[];
+  data = data||{};
+  if(!DB.sales.some(function(s){ return s.bill_no===data.originalBillNo; })) return {status:'error', message:'Original bill not found: '+(data.originalBillNo||'(none)')};
+  var items = (data.items||[]).filter(function(it){ var q=Number(it.qty); return isFinite(q) && q>0; });
+  if(!items.length) return {status:'error', message:'No items to return'};
   var fb = Number(data.finalBalance)||0;
   // Never accept more pieces back than are actually still out on that bill.
   var o = billOutstanding(data.originalBillNo);
@@ -2227,7 +2327,7 @@ function apiAddReturn(data){
   }
   var ret = {
     show: vbNewShow(), id:DB._rid++, created_at:new Date().toISOString(), return_bill_no:data.returnBillNo, original_bill_no:data.originalBillNo,
-    customer:data.customer, phone:data.phone, return_date: data.returnDate || new Date().toISOString(), return_time:String(data.returnTime||''),
+    customer:data.customer, phone:data.phone, return_date: data.returnDate || td(), return_time:String(data.returnTime||''),
     actual_days:Number(data.actualDays)||0, actual_months:Number(data.actualMonths)||0,
     total_rental:Number(data.totalRental)||0, loading:Math.max(0,Number(data.loading)||0), unloading:Math.max(0,Number(data.unloading)||0), damage:Math.max(0,Number(data.damage)||0), discount:Math.max(0,Number(data.discount)||0), extra:Math.max(0,Number(data.extra)||0), extra_note:String(data.extraNote||'').trim(), less:Math.max(0,Number(data.less)||0), extra2:Math.max(0,Number(data.extra2)||0), extra2_note:String(data.extra2Note||'').trim(), vrent:Math.max(0,Number(data.vrent)||0), vrent_contact:String(data.vrentContact||''), vrent_show:data.vrentShow!==false, prev_pending:Math.max(0,Math.round(Number(data.prevPending)||0)), prev_pending_mode:String(data.prevPendingMode||''), prev_advance:Number(data.prevAdvance)||0,
     monthly_applied:Math.max(0,Number(data.monthlyApplied)||0), collected_applied:Math.max(0,Number(data.collectedApplied)||0),
@@ -2249,6 +2349,7 @@ function apiAddReturn(data){
   return {status:'ok', returnBillNo:data.returnBillNo};
 }
 function apiSettlePayment(data){
+  data = data||{};
   var billNo=data.billNo, paid=round2(data.payAmount), type=data.type;
   if(!(paid>0)) return {status:'error', message:'Enter a valid payment amount'};
   var X=ix(), oldBal=0, newBal=0, cust, phone, addr, refType;
@@ -2447,6 +2548,7 @@ function rentDetailText(fromD,toD,days,price,ct,mp,running,hrs,fromT,toT){
   return (f?(f+' \u2192 '+(running?'running':(t||'')))+'  \u00B7  ':'')+d+' days  \u00B7  '+how+(running?' (running)':'');
 }
 function apiCreateSite(data){
+  data = data||{};
   if(!data.customer||!data.phone) return {status:'error', message:'Customer name & phone required'};
   var maxId=DB.sites.reduce(function(m,s){ return Math.max(m,s.id); },0);
   var site={
@@ -2690,7 +2792,7 @@ function apiAddSiteOut(siteId,date,items,expectedReturn,loading,extra,discount,e
   site.outBatches.push({show:vbNewShow(), 
     id:(site.outBatches.length+1), date:date||td(), time:String(outTime||''), expected_return:expectedReturn||'', expected_return_time:String(expTime||''), loading:Math.max(0,Number(loading)||0),
     extra:Math.max(0,Number(extra)||0), discount:Math.max(0,Number(discount)||0), extraNote:String(extraNote||'').trim(), less:Math.max(0,Number(less)||0), extra2:Math.max(0,Number(extra2)||0), extra2Note:String(extra2Note||'').trim(),
-    items: clamped.map(function(it){ var ct=ctNorm(it.calcType); return {product:it.name, qty:Number(it.qty)||0, price:Number(it.price)||0, month_price:Number(it.monthPrice)||0, calc_type:ct, group:it.group||'MAIN'}; })
+    items: clamped.map(function(it){ var ct=ctNorm(it.calcType); return {product:it.name, qty:Number(it.qty)||0, price:Math.max(0,Number(it.price)||0), month_price:Math.max(0,Number(it.monthPrice)||0), calc_type:ct, group:it.group||'MAIN'}; })
   });
   clamped.forEach(function(it){ updateInv(it.name, it.group||'MAIN', 'out_qty', Number(it.qty)||0); });
   saveDB();
@@ -2764,7 +2866,7 @@ function apiUploadXL(invMain, invSub, invPower){
       if(!row.product) return;
       var pLow=row.product.trim().toLowerCase();
       var found=tbl.find(function(e){ return (e.product||'').trim().toLowerCase()===pLow; });
-      var payload={product:row.product.trim(), total_stock:Number(row.total_stock)||0, in_qty:Number(row.in_qty)||0, out_qty:Number(row.out_qty)||0};
+      var payload={product:row.product.trim(), total_stock:Math.max(0,Number(row.total_stock)||0), in_qty:Math.max(0,Number(row.in_qty)||0), out_qty:Math.max(0,Number(row.out_qty)||0)};
       if(found){ Object.assign(found,payload); }
       else { payload.id=nextInvId(); tbl.push(payload); }
     });
@@ -3078,6 +3180,7 @@ window.addEventListener('load',function(){
 
 // ── MAIN TAB SWITCH ───────────────────────────────────────────
 var TAB_ORDER=['dashboard','smallc','sites','collect','sales','offices','clients','stock','custstock','prices','customers','employees','attendance','payroll','expenses','income','maintenance','reports','backup','settings','copyright'];
+window.__tabAdd=function(tabs,el,id){ var cp=null; [].forEach.call(tabs.children,function(x){ if((x.getAttribute('onclick')||'').indexOf("'copyright'")>=0) cp=x; }); tabs.insertBefore(el,cp); var ci=TAB_ORDER.indexOf('copyright'); if(cp&&ci>=0) TAB_ORDER.splice(ci,0,id); else TAB_ORDER.push(id); };
 var curDRSub='dispatch';
 function swMain(t){
   TAB_ORDER.forEach(function(n,i){
@@ -5793,6 +5896,11 @@ function smSubmit(){
     }
     return;
   }
+  if((_smType||'DISPATCH')!=='RETURN'){
+    var __sb=DB.sales.find(function(x){ return x.bill_no===_smBillNo; });
+    var __bal=__sb?round2(Number(__sb.balance)||0):0;
+    if(__sb && __sb.status!=='RETURNED' && amt>__bal+0.001 && !confirm('Payment \u20b9'+amt.toLocaleString('en-IN')+' is MORE than the current bill estimate \u20b9'+__bal.toLocaleString('en-IN')+'.\n\nThe extra is kept as advance and deducted on the Return bill.\nContinue?')) return;
+  }
   var btn=el('sm-confirm-btn');
   var d=apiSettlePayment({billNo:_smBillNo,payAmount:amt,notes:notes,type:_smType||'DISPATCH',method:el('sm-method')?el('sm-method').value:'Cash'});
   res.style.display='block';
@@ -7963,25 +8071,58 @@ function cprHtml(){
   var terms=[
     'This software — including its source code, design, screens, reports, logo and documentation — is the exclusive property of <strong>'+c.owner+'</strong> and is protected under the Copyright Act, 1957 (India) and applicable international laws.',
     'The software is <strong>licensed for use, not sold</strong>. No ownership or source-code rights are transferred to the user.',
+    '<strong>One-time activation:</strong> once the license key is activated it stays on this computer permanently — the software never asks for it again and there is no renewal fee.',
     'Without prior written permission you may not copy, modify, edit, decompile, reverse-engineer, redistribute, resell, rent, sub-license, or remove / alter this copyright notice, the publisher logo or the publisher details.',
     'Unauthorised use, copying or modification may lead to civil and criminal action under applicable law.',
     'Your own business data (customers, bills, payments, employees, etc.) always remains your property.'
   ].map(function(t){ return '<li style="margin:6px 0">'+t+'</li>'; }).join('');
-  return ''+
-  '<div class="box"><div class="bh"><span>© Copyright &amp; Ownership Notice</span></div>'+
+  var L=(window.__LIC&&window.__LIC.ok&&window.__LIC.p)||null, lic='';
+  if(L){
+    var lrow=function(k,v){ return row(k,v); };
+    lic='<div class="box cpr-box cpr-b2"><div class="bh"><span>🔑 Software License</span></div>'+
+      '<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">'+
+        '<div class="cpr-seal"><div class="cpr-badge">✔ LICENSED</div><div class="cpr-sub">Permanent · One-time activation</div></div>'+
+        '<table style="border-collapse:collapse;font-size:13.5px;flex:1;min-width:240px">'+
+          lrow('Licensed to','<span class="cpr-lto">'+esc(L.n)+'</span>')+
+          (L.id?lrow('License No.',esc(L.id)):'')+
+          (L.t?lrow('Issued on',esc(L.t)):'')+(L.a?lrow('Activated on',esc(L.a)):'')+
+          lrow('Product','VB Civil Solution — Rental &amp; Billing Manager')+
+          lrow('License type','Permanent (no expiry, no renewal)')+
+                  '</table></div></div>';
+  }
+  var css='<style>'+
+    '@keyframes cprIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}'+
+    '@keyframes cprFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}'+
+    '@keyframes cprRing{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}70%{box-shadow:0 0 0 24px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}'+
+    '@keyframes cprShine{from{background-position:0% 0}to{background-position:200% 0}}'+
+    '@keyframes cprPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}'+
+    '@keyframes cprPulse{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}50%{box-shadow:0 0 0 10px rgba(22,163,74,0)}}'+
+    '@keyframes cprSlide{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}'+
+    '.cpr-box{animation:cprIn .65s cubic-bezier(.2,.8,.2,1) both}.cpr-b2{animation-delay:.18s}.cpr-b3{animation-delay:.36s}'+
+    '.cpr-logo{animation:cprFloat 3.8s ease-in-out infinite,cprRing 2.8s ease-out infinite}'+
+    '.cpr-name{background:linear-gradient(90deg,var(--pri-d),var(--pri),#f59e0b,var(--pri),var(--pri-d));background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:cprShine 5s linear infinite}'+
+    '.cpr-seal{text-align:center;min-width:170px}.cpr-badge{display:inline-block;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:800;font-size:19px;letter-spacing:1.5px;padding:11px 22px;border-radius:999px;animation:cprPop .8s .55s cubic-bezier(.2,1.4,.4,1) both,cprPulse 2.4s 1.4s ease-in-out infinite}'+
+    '.cpr-sub{font-size:11.5px;color:var(--mu);font-weight:700;margin-top:8px}.cpr-lto{color:var(--pri-d);font-size:15px}'+
+    '.cpr-li li{opacity:0;animation:cprSlide .5s ease forwards}.cpr-li li:nth-child(1){animation-delay:.6s}.cpr-li li:nth-child(2){animation-delay:.72s}.cpr-li li:nth-child(3){animation-delay:.84s}.cpr-li li:nth-child(4){animation-delay:.96s}.cpr-li li:nth-child(5){animation-delay:1.08s}.cpr-li li:nth-child(6){animation-delay:1.2s}'+
+    '@media (prefers-reduced-motion:reduce){.cpr-box,.cpr-logo,.cpr-name,.cpr-badge,.cpr-li li{animation:none!important;opacity:1!important;-webkit-text-fill-color:initial}.cpr-name{color:var(--pri-d)}}'+
+  '</style>';
+  return css+
+  '<div class="box cpr-box"><div class="bh"><span>© Copyright &amp; Ownership Notice</span></div>'+
     '<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">'+
-      '<img src="'+c.logo+'" alt="'+c.owner+' logo" draggable="false" oncontextmenu="return false" style="width:170px;height:170px;object-fit:contain;flex-shrink:0;user-select:none;-webkit-user-drag:none;border-radius:50%">'+
+      '<img class="cpr-logo" src="'+c.logo+'" alt="'+c.owner+' logo" draggable="false" oncontextmenu="return false" style="width:170px;height:170px;object-fit:contain;flex-shrink:0;user-select:none;-webkit-user-drag:none;border-radius:50%">'+
       '<div style="min-width:260px;flex:1">'+
-        '<div style="font-size:21px;font-weight:800;color:var(--pri-d)">'+c.owner+'</div>'+
+        '<div class="cpr-name" style="font-size:21px;font-weight:800;color:var(--pri-d)">'+c.owner+'</div>'+
         '<div style="font-size:12px;color:var(--mu);font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin:2px 0 10px">Software Publisher &amp; Copyright Owner</div>'+
         '<table style="border-collapse:collapse;font-size:13.5px">'+row('Company',c.owner)+row('GSTIN',c.gstin)+row('Contact',c.phone)+row('Email',c.email)+
           row('Website','<a href="'+c.webUrl+'" target="_blank" rel="noopener" style="color:var(--pri);text-decoration:none">'+c.web+'</a>')+'</table>'+
       '</div></div></div>'+
-  '<div class="box"><div class="bh t"><span>📜 Terms of Use</span></div>'+
+  lic+
+  '<div class="box cpr-box cpr-b3"><div class="bh t"><span>📜 Terms of Use</span></div>'+
     '<div style="font-size:15px;font-weight:800;margin-bottom:6px">Copyright © '+c.year+' '+c.owner+'. All rights reserved.</div>'+
-    '<ul style="padding-left:20px;font-size:13px;line-height:1.55">'+terms+'</ul>'+
+    '<ul class="cpr-li" style="padding-left:20px;font-size:13px;line-height:1.55">'+terms+'</ul>'+
     '<div class="note" style="margin-top:12px">For licensing, permission or support enquiries: '+c.phone+' &nbsp;|&nbsp; '+c.email+' &nbsp;|&nbsp; '+c.web+'</div></div>';
 }
+
 function renderCopyright(){
   var root=el('cpr-root'); if(!root||_cprBusy) return;
   _cprBusy=true;
@@ -8296,7 +8437,7 @@ function hrEmpSave(){
   var jobs=[]; DOC_FIELDS.forEach(function(df){ jobs.push(compressImageFile(el('hrdoc-'+df[0]+'-f').files[0])); jobs.push(compressImageFile(el('hrdoc-'+df[0]+'-b').files[0])); });
   Promise.all(jobs).then(function(res){
     var e=id?empById(id):null, isNew=!e;
-    if(isNew) e={id:DB._eid++, created_at:new Date().toISOString(),docs:{},performance:[],created_at:new Date().toISOString()};
+    if(isNew) e={id:DB._eid++, created_at:new Date().toISOString(),docs:{},performance:[]};
     e.name=name; e.phone=phone; e.join_date=val('he-join'); e.notes=val('he-notes');
     e.pay={type:val('he-ptype')==='hour'?'hour':'day',rate:Number(val('he-rate'))||0,hoursPerDay:Number(val('he-hpd'))||8,otRate:Number(val('he-ot'))||0,allowance:Number(val('he-allow'))||0};
     e.docs=e.docs||{};
@@ -11318,7 +11459,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
     DB.adminLock.tabs=arr; saveDB(); try{ auditLog('LOCK_TABS','locked tabs: '+arr.join(','),''); }catch(e){} try{ lkApply(); }catch(e){} toast('✅ Locked tabs saved ('+arr.length+')'); renderLockTab();
   };
   window.renderLockTab=function(){ var r=$('lock-root'); if(!r) return; r.innerHTML='<div style="font-size:20px;font-weight:800;margin-bottom:14px">🔐 Lock settings</div>'+lkTabsHtml(); };
-  function addLockTab(){ var tabs=document.querySelector('.tabs'), bk=$('pane-backup'); if(!tabs||!bk||$('pane-lock')) return; var tb=document.createElement('div'); tb.className='tab'; tb.textContent='🔐 Lock'; tb.onclick=function(){ swMain('lock'); }; tabs.appendChild(tb); TAB_ORDER.push('lock'); var pn=document.createElement('div'); pn.className='pane'; pn.id='pane-lock'; pn.innerHTML='<div id="lock-root"></div>'; bk.parentNode.insertBefore(pn,bk.nextSibling); }
+  function addLockTab(){ var tabs=document.querySelector('.tabs'), bk=$('pane-backup'); if(!tabs||!bk||$('pane-lock')) return; var tb=document.createElement('div'); tb.className='tab'; tb.textContent='🔐 Lock'; tb.onclick=function(){ swMain('lock'); }; __tabAdd(tabs,tb,'lock'); var pn=document.createElement('div'); pn.className='pane'; pn.id='pane-lock'; pn.innerHTML='<div id="lock-root"></div>'; bk.parentNode.insertBefore(pn,bk.nextSibling); }
   addLockTab();
   var _swL=window.swMain; window.swMain=function(t){ var r=_swL.apply(this,arguments); if(t==='lock') renderLockTab(); return r; };
 })();
@@ -11606,7 +11747,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   function nextRev(){ var t=Date.now(); rev = t>rev ? t : rev+1; }
   // ── NetBird CLI (signed netbird.exe only; no downloads, no shell, no PowerShell) ──
   function nbExe(){ var p=(process.env.ProgramFiles||'C:\\Program Files')+'\\NetBird\\netbird.exe'; try{ if(N.fs.existsSync(p)) return p; }catch(e){} return 'netbird'; }
-  function nb(a,cb){ N.cp.execFile(nbExe(),a,{timeout:90000,windowsHide:true},function(e,o,r){ cb(e,String(o||''),String(r||'')); }); }
+  function nb(a,cb){ if(!N||!N.cp){ if(cb) cb({code:'ENOENT'},'',''); return; } N.cp.execFile(nbExe(),a,{timeout:90000,windowsHide:true},function(e,o,r){ cb(e,String(o||''),String(r||'')); }); }
   function poll(cb){ if(!N) return cb&&cb(); nb(['status','--json'],function(e,o){
     if(e&&e.code==='ENOENT'){ nbs={st:'missing',ip:'',peers:0,list:[]}; }
     else { try{ var j=JSON.parse(o), up=j.management&&j.management.connected, ip=(j.netbirdIp||'').split('/')[0];
@@ -11616,7 +11757,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   function connect(auto){ if(!N||nbBusy) return; nbBusy=true; lastTry=Date.now(); nbs.st='connecting'; msg=''; render();
     var a=['up']; if(cfg.key) a.push('--setup-key',cfg.key);
     nb(a,function(e,o,r){ nbBusy=false; if(e&&e.code!=='ENOENT') msg=(r||o||e.message).trim().slice(0,160); poll(); }); }
-  function ensureNB(m,cb){ nb(['version'],function(e){ if(!(e&&e.code==='ENOENT')) return cb();
+  function ensureNB(m,cb){ if(!N) return cb&&cb(); nb(['version'],function(e){ if(!(e&&e.code==='ENOENT')) return cb();
     var old=parseInt(process.getSystemVersion())<10, f=require('path').join(process.resourcesPath,'netbird',old?'netbird-win7.exe':'netbird-latest.exe');
     if(!N.fs.existsSync(f)){ msg='NetBird installer is not bundled in this build'; return cb(); }
     if(m) m.textContent='Installing NetBird (one-time) — click Yes on the Windows prompt…';
@@ -11824,7 +11965,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
   window.__VBCS.__t={setNreq:function(f){ nreq=f; },setCfg:function(o){ Object.assign(cfg,o); },setSync:function(o){ if(o.myRev!==undefined) myRev=o.myRev; if(o.base!==undefined) baseJson=o.base; if(o.dirty!==undefined) dirty=o.dirty; },state:function(){ return {myRev:myRev,dirty:dirty,busy:busy,conflict:conflict,base:baseJson}; }};
   // ── Network Sync tab (built at runtime: no other HTML edits needed) ──
   function addUI(){ var tabs=document.querySelector('.tabs'), bk=$('pane-backup'); if(!tabs||!bk||$('pane-netsync')) return;
-    var t=document.createElement('div'); t.className='tab'; t.textContent='🌐 Network Sync'; t.onclick=function(){ swMain('netsync'); }; tabs.appendChild(t); TAB_ORDER.push('netsync');
+    var t=document.createElement('div'); t.className='tab'; t.textContent='🌐 Network Sync'; t.onclick=function(){ swMain('netsync'); }; __tabAdd(tabs,t,'netsync');
     var p=document.createElement('div'); p.className='pane'; p.id='pane-netsync';
     p.innerHTML='<div class="box"><div class="bh">🌐 NetBird Network Sync</div><div id="nb-status" style="line-height:1.9;font-size:13.5px"></div><div class="fl" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="cbtn" onclick="__NB.connect()">🔌 Connect</button><button class="cbtn" onclick="__NB.disconnect()">⏏ Disconnect</button><button class="cbtn tl" onclick="__NB.syncNow()">🔄 Sync now</button><button class="cbtn" onclick="__NB.test()">🔍 Test connection</button><button class="cbtn" onclick="__NB.get()">⬇ Get NetBird</button></div></div>'+
     '<div class="box"><div class="bh t">⚙️ Settings</div><div class="g2">'+
@@ -11879,7 +12020,7 @@ lkApply(); window.addEventListener('load',function(){ lkApply(); setRT(); });
               return saveConflictCopy('host_replaced',JSON.stringify(hostData),function(){ remote=localCopy; keep=true; done(); }); }
             return saveConflictCopy('mine_discarded',JSON.stringify(localCopy),function(){ done(); }); }
           done(); }); } });
-    p.then(function(){ runAppScripts(); try{ window.dispatchEvent(new Event('load')); }catch(e){}
+    p.then(function(){ return window.__licenseGate(); }).then(function(){ runAppScripts(); try{ window.dispatchEvent(new Event('load')); }catch(e){}
       if(N){ setTimeout(function(){ try{ if(recovered) alert('⚠ The data file was damaged or missing.\n\nYour data was restored automatically from: '+recovered+'\n(The newest entries made after that backup may be missing — please check.)'); if(blockWrite) alert('⚠ The data file could not be read and no backup was found.\n\nTo protect your old data it has NOT been overwritten. New entries are being saved to a separate RECOVERY file next to it. Please contact support before continuing.'); if(!blockWrite&&window.DB) backupMaybe(JSON.stringify(window.DB),true); }catch(e){} },1500); }
       var o=$('vbcs-boot'); if(o) o.parentNode.removeChild(o); addUI(); nextRev(); if(persistRemote) persist();
       if(cfg.mode==='client'&&myRev&&!keep) rev=myRev;

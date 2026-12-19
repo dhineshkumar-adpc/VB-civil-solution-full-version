@@ -1,6 +1,6 @@
 // Regression tests for the bugs fixed on 28 Nov 2026.  Run: node tests/bugfix_1128.js [path/to/index.html]
 const path=require('path'); const { chromium } = require('playwright');
-const FILE='file://'+(process.argv[2]?path.resolve(process.argv[2]):path.join(__dirname,'..','index.html'));
+const FILE='file://'+(process.argv[2]?path.resolve(process.argv[2]):require('./_html.js').file);
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d))); };
 (async()=>{const b=await chromium.launch();const c=await b.newContext({timezoneId:'Asia/Kolkata'});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
 await p.clock.setFixedTime(new Date('2026-11-28T10:00:00+05:30'));await p.goto(FILE);await p.waitForTimeout(900);

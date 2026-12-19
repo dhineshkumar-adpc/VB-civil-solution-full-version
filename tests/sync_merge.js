@@ -2,7 +2,7 @@
 const path=require('path'); const { chromium } = require('playwright');
 let pass=0,fail=0; const ok=(n,c,d)=>{ c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n+(c?'':'  '+JSON.stringify(d).slice(0,900))); };
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
-await p.goto('file://'+path.join(__dirname,'..','index.html'));await p.waitForTimeout(900);
+await p.goto('file://'+require('./_html.js').file);await p.waitForTimeout(900);
 await p.evaluate(()=>{
   window.cl=x=>JSON.parse(JSON.stringify(x));
   window.use=(db,fn)=>{ const o=window.DB; window.DB=db; try{ return fn(); } finally{ window.DB=o; } };

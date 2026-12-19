@@ -1,7 +1,7 @@
 // Bill show/hide switches + dashboard stock report.   Run: node tests/switch_report.js   (needs Playwright)
 const { chromium } = require('playwright');
 const path = require('path');
-const URL = 'file://' + path.resolve(__dirname, '../index.html');
+const URL = 'file://' + require('./_html.js').file;
 let fails = 0, passes = 0;
 function ok(c, m, x) { if (c) { passes++; console.log('  ✓', m); } else { fails++; console.log('  ✗ FAIL:', m, x === undefined ? '' : JSON.stringify(x)); } }
 (async () => {

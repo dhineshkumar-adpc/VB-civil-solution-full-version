@@ -1,7 +1,7 @@
 const path=require('path');const {chromium}=require('playwright');
 let f=0;const ok=(n,c,d)=>{if(!c)f++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(d).slice(0,400)));};
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept());
-await p.goto('file://'+path.join(__dirname,'..','index.html'));await p.waitForTimeout(900);
+await p.goto('file://'+require('./_html.js').file);await p.waitForTimeout(900);
 const r=await p.evaluate(()=>{DB=freshDB();DB.invMain[0].product='2 feet';DB.invMain[0].feet=2;DB.invMain[0].total_stock=100;
  const bn=newBN();apiAddOrder({billNo:bn,customer:'A',phone:'9000000001',address:'',outDate:'2026-12-02',inDate:'2026-12-30',days:29,months:1,vrent:100,vrentShow:true,items:[{name:'2 feet',qty:10,price:4,monthPrice:0,calcType:'daily',group:'MAIN'}],total:1160,balance:0});
  const b0=apiGetBills(bn,1)[0]; const o=vbBillOpts(b0,false); const out=()=>{const x=vbSplitSheets(vbOutputOpts(window.__vbRaw=o))[0]; return vbSheetHTML(x);};
