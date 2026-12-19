@@ -2506,12 +2506,12 @@ function siteHrs(lot,endD,endT){ if(!lot||ctOf(lot)!=='hourly') return undefined
 function ctOpts(group){ return '<option value="daily">Daily</option>'+(group==='POWER'?'<option value="hourly">Hourly</option>':'')+'<option value="monthly">1 Month + Extra Days</option>'; }
 function calcItemAmount(qty,days,dayRate,monthRate,calcType,hours){
   qty=qty||0; days=days||0; dayRate=dayRate||0; monthRate=monthRate||0;
-  if(calcType==='hourly'){ var h=(hours===undefined||hours===null||hours===''||isNaN(Number(hours)))?days*24:Number(hours); return qty*dayRate*Math.max(0,h); }
+  if(calcType==='hourly'){ var h=(hours===undefined||hours===null||hours===''||isNaN(Number(hours)))?days*24:Number(hours); return round2(qty*dayRate*Math.max(0,h)); }
   if(calcType==='monthly'){
     var extraDays=days>30 ? (days-30) : 0;
-    return qty*monthRate + qty*dayRate*extraDays;
+    return round2(qty*monthRate + qty*dayRate*extraDays);
   }
-  return qty*dayRate*days;
+  return round2(qty*dayRate*days);
 }
 // reads the calc type / month rate from ANY item shape (saved bill item, lot, missing record, UI item)
 function ctOf(o){
@@ -7159,7 +7159,11 @@ function importBackup(input){
   reader.onload=function(ev){
     try{
       var d=JSON.parse(ev.target.result);
-      if(!d || !d.invMain || !d.invSub){ toast('⚠ Invalid backup file'); return; }
+      var okShape = d && typeof d==='object' && Array.isArray(d.invMain) && Array.isArray(d.invSub) &&
+        ['sales','returns','sites','customers','employees','attendance','salaries','expenses','incomes','maintenance','clients'].every(function(k){ return d[k]===undefined || Array.isArray(d[k]); });
+      if(!okShape){ toast('⚠ Invalid backup file — nothing was changed'); input.value=''; return; }
+      // safety copy of the CURRENT data before it is replaced (Backups folder), so a wrong file can be undone
+      try{ if(window.__VBCS && window.__VBCS.backupNow) window.__VBCS.backupNow(); }catch(e){}
       DB=d;
       ensureDBShape(DB);
       saveDB();

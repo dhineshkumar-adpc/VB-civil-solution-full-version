@@ -1,3 +1,10 @@
+# Second bug round (Dec 2026)
+- Names / addresses / notes with quotes, apostrophes, HTML or script text (O'Brien, <img onerror>, etc.) tested in every tab, bill, receipt and print: no breakage and no HTML injection found.
+- Old / partial data formats (missing fields, dd-mm-yyyy dates, text numbers) load and render in all 23 tabs without errors.
+- Rent amounts (daily / monthly / hourly) are now rounded to 2 decimals (fractional hours or 3-decimal rates left tiny drift like 4379.7537).
+- Backup > Import: a wrong or damaged file is now refused with 'nothing was changed' (before, any JSON with invMain and invSub, even as text, replaced all data). A safety copy of the current data is saved to the Backups folder before a valid backup replaces it.
+- New test: tests/backup_import.js (8 checks).
+
 # Full function check (Dec 2026)
 - Clicked every button / dropdown on all 23 tabs with sample data: 1 crash found and fixed (Network Sync > Disconnect, and NetBird helpers, crashed when the app runs without Electron).
 - Fed every api* function with bad input (negative / zero / text quantities, duplicate bill number, unknown bill, null). Fixed: a return with a negative quantity or for an unknown bill was accepted and corrupted stock; duplicate bill numbers were accepted; negative price / advance were saved; apiAddOrder/apiAddReturn/apiCreateSite/apiSettlePayment crashed on null; Excel stock upload accepted negative numbers.
